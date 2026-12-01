@@ -53,6 +53,8 @@ This is a source fork. For the packaging target used by this edition, build loca
 vp run dist:desktop:artifact --platform mac --target dmg --arch arm64 --build-version 0.1.13-pr.livevoice.2
 ```
 
+For upstream upgrades and local rollback, follow the [edition update guide](./docs/operations/edition-updates.md).
+
 ## Credits
 
 T3 Code was created by T3 Tools, Inc. and its contributors. The voice implementation builds on [Jake Leventhal’s cross-client voice work](https://github.com/pingdotgg/t3code/pull/29394) and [Romil Bijarnia’s completed-handoff history repair](https://github.com/jakeleventhal/t3code/pull/7). See the [MIT license](./LICENSE) and [upstream trademark policy](./TRADEMARK.md).
