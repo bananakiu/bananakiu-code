@@ -5700,5 +5700,19 @@
   "99451a5d2d40440f": "Retirée par {by}.",
   "3ee30a50b70fffab": "Retirée par {by} : {reason}",
   "201490988858b511": "retirée par {by}",
-  "46d614fa7b4bf1e5": "Exécutions de workflow"
+  "46d614fa7b4bf1e5": "Exécutions de workflow",
+  "3d686e0fa994ee0c": "La voix en direct nécessite un compte Codex CLI existant connecté avec ChatGPT.",
+  "7bb44ce193ee0fcf": "Installez Codex avant de démarrer la voix en direct.",
+  "7ed2d56f85b07e85": "Connectez-vous à Codex avec ChatGPT avant de démarrer la voix en direct.",
+  "1ed81b324ae15d06": "La voix en direct nécessite un compte Codex CLI connecté avec ChatGPT.",
+  "823e4a35ba91a124": "La conversation vocale a été transférée vers une autre fenêtre ou un autre appareil.",
+  "5f1973fa3f60dd9b": "La conversation vocale s’est terminée.",
+  "a53db1aa31b7b8a5": "Conversation vocale terminée : {reason}.",
+  "91ed2a58f11e1a25": "L’accès au microphone a été refusé.",
+  "2790ccdd22d4ae74": "Aucun microphone n’a été trouvé.",
+  "f0629e45d48ce196": "La conversation vocale a échoué.",
+  "94e31616726be446": "La connexion vocale a expiré.",
+  "e9f5c98d0a61d00d": "La connexion vocale a été perdue.",
+  "2bcffc34f88491f1": "Impossible de créer une offre de connexion vocale.",
+  "94384d68836f40d4": "Envoyez un message dans ce fil Codex avant de démarrer la voix."
 }

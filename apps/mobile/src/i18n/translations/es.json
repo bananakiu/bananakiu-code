@@ -5700,5 +5700,19 @@
   "99451a5d2d40440f": "Retirada por {by}.",
   "3ee30a50b70fffab": "Retirada por {by}: {reason}",
   "201490988858b511": "retirada por {by}",
-  "46d614fa7b4bf1e5": "Ejecuciones de flujos de trabajo"
+  "46d614fa7b4bf1e5": "Ejecuciones de flujos de trabajo",
+  "3d686e0fa994ee0c": "La voz en vivo requiere una cuenta existente de Codex CLI con sesión iniciada en ChatGPT.",
+  "7bb44ce193ee0fcf": "Instala Codex antes de iniciar la voz en vivo.",
+  "7ed2d56f85b07e85": "Inicia sesión en Codex con ChatGPT antes de iniciar la voz en vivo.",
+  "1ed81b324ae15d06": "La voz en vivo requiere una cuenta de Codex CLI con sesión iniciada en ChatGPT.",
+  "823e4a35ba91a124": "La conversación de voz se movió a otra ventana o dispositivo.",
+  "5f1973fa3f60dd9b": "La conversación de voz finalizó.",
+  "a53db1aa31b7b8a5": "Conversación de voz finalizada: {reason}.",
+  "91ed2a58f11e1a25": "Se denegó el acceso al micrófono.",
+  "2790ccdd22d4ae74": "No se encontró ningún micrófono.",
+  "f0629e45d48ce196": "Falló la conversación de voz.",
+  "94e31616726be446": "Se agotó el tiempo de espera de la conexión de voz.",
+  "e9f5c98d0a61d00d": "Se perdió la conexión de voz.",
+  "2bcffc34f88491f1": "No se pudo crear una oferta de conexión de voz.",
+  "94384d68836f40d4": "Envía un mensaje en este hilo de Codex antes de iniciar la voz."
 }

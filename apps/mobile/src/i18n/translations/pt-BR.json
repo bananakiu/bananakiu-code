@@ -5700,5 +5700,19 @@
   "99451a5d2d40440f": "Retirada por {by}.",
   "3ee30a50b70fffab": "Retirada por {by}: {reason}",
   "201490988858b511": "retirada por {by}",
-  "46d614fa7b4bf1e5": "Execuções de workflow"
+  "46d614fa7b4bf1e5": "Execuções de workflow",
+  "3d686e0fa994ee0c": "A voz ao vivo exige uma conta existente do Codex CLI conectada com o ChatGPT.",
+  "7bb44ce193ee0fcf": "Instale o Codex antes de iniciar a voz ao vivo.",
+  "7ed2d56f85b07e85": "Entre no Codex com o ChatGPT antes de iniciar a voz ao vivo.",
+  "1ed81b324ae15d06": "A voz ao vivo exige uma conta do Codex CLI conectada com o ChatGPT.",
+  "823e4a35ba91a124": "A conversa por voz foi movida para outra janela ou dispositivo.",
+  "5f1973fa3f60dd9b": "A conversa por voz terminou.",
+  "a53db1aa31b7b8a5": "Conversa por voz encerrada: {reason}.",
+  "91ed2a58f11e1a25": "O acesso ao microfone foi negado.",
+  "2790ccdd22d4ae74": "Nenhum microfone foi encontrado.",
+  "f0629e45d48ce196": "A conversa por voz falhou.",
+  "94e31616726be446": "A conexão de voz expirou.",
+  "e9f5c98d0a61d00d": "A conexão de voz foi perdida.",
+  "2bcffc34f88491f1": "Não foi possível criar uma oferta de conexão de voz.",
+  "94384d68836f40d4": "Envie uma mensagem nesta thread do Codex antes de iniciar a voz."
 }

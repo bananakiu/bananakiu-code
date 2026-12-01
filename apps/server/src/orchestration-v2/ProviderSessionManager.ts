@@ -15,6 +15,8 @@ import {
   OrchestrationV2RuntimeRequest,
   type OrchestrationV2Subagent,
   ProviderInstanceId,
+  ProviderVoiceSessionError,
+  type ProviderVoiceSessionEvent,
   ProviderSessionId,
   type RunId,
   ThreadId,
@@ -77,6 +79,7 @@ import {
 } from "@t3tools/provider-core/server/subagentProjection";
 import * as ProviderAdapterRegistry from "./ProviderAdapterRegistry.ts";
 import * as ProjectionStore from "./ProjectionStore.ts";
+import type * as RuntimePolicy from "./RuntimePolicy.ts";
 
 const DEFAULT_IDLE_TIMEOUT_MS = 2 * 60 * 1000;
 // Without native resume, a released session comes back as a summary of the thread, so it stays longer.
@@ -243,6 +246,10 @@ export const ProviderSessionManagerV2Error = Schema.Union([
 export type ProviderSessionManagerV2Error = typeof ProviderSessionManagerV2Error.Type;
 
 export interface ProviderSessionManagerV2Shape {
+  readonly startVoiceSession: (
+    input: { readonly threadId: ThreadId; readonly offerSdp: string },
+    resolveRuntimePolicy: RuntimePolicy.RuntimePolicyV2Shape["resolve"],
+  ) => Stream.Stream<ProviderVoiceSessionEvent, ProviderVoiceSessionError>;
   readonly shutdown: Effect.Effect<void>;
   readonly open: (input: {
     readonly threadId: ThreadId;
@@ -3235,7 +3242,134 @@ export const layerWithOptions = (
         ),
       );
 
-      return ProviderSessionManagerV2.of({
+      let nextVoiceOrdinal = -1;
+      const manager = ProviderSessionManagerV2.of({
+        startVoiceSession: (input, resolveRuntimePolicy) =>
+          Stream.unwrap(
+            Effect.gen(function* () {
+              const { thread, providerThreads, providerSessions } =
+                yield* projectionStore.getThreadRecords(input.threadId, [
+                  "providerThreads",
+                  "providerSessions",
+                ]);
+              const providerThread = providerThreads.find(
+                (candidate) => candidate.id === thread.activeProviderThreadId,
+              );
+              const savedNativeThread = providerThread?.nativeThreadRef;
+              const savedSession = providerSessions.find(
+                (candidate) => candidate.id === providerThread?.providerSessionId,
+              );
+              if (
+                !providerThread ||
+                savedNativeThread?.nativeId == null ||
+                !savedSession ||
+                thread.archivedAt !== null ||
+                thread.deletedAt !== null ||
+                providerThread.appThreadId !== input.threadId ||
+                providerThread.providerInstanceId !== thread.modelSelection.instanceId ||
+                savedSession.providerInstanceId !== providerThread.providerInstanceId ||
+                savedSession.driver !== savedNativeThread.driver
+              ) {
+                return yield* new ProviderVoiceSessionError({
+                  threadId: input.threadId,
+                  detail: "Live voice needs a saved conversation on the selected provider.",
+                });
+              }
+              const modelSelection = thread.modelSelection;
+              const runtimePolicy = yield* resolveRuntimePolicy({ thread, modelSelection });
+              const runtime = yield* manager.open({
+                threadId: input.threadId,
+                providerSessionId: savedSession.id,
+                modelSelection,
+                runtimePolicy,
+                resumeFromSession: savedSession,
+                initialNativeThreadId: savedNativeThread.nativeId,
+                ...(providerThread.nativeMetadata?.itemIdentityVersion === undefined
+                  ? {}
+                  : {
+                      initialProviderItemIdentityVersion:
+                        providerThread.nativeMetadata.itemIdentityVersion,
+                    }),
+              });
+              const entry = (yield* Ref.get(sessions)).get(sessionKey(savedSession.id));
+              if (
+                entry?.exposedRuntime !== runtime ||
+                runtime.instanceId !== modelSelection.instanceId
+              ) {
+                return yield* new ProviderVoiceSessionError({
+                  threadId: input.threadId,
+                  detail: "The saved provider session changed while voice was starting. Try again.",
+                });
+              }
+              if (!runtime.startVoiceSession)
+                return yield* new ProviderVoiceSessionError({
+                  threadId: input.threadId,
+                  detail: `Provider '${runtime.driver}' does not support voice conversations.`,
+                });
+              const providerSessionId = runtime.providerSessionId;
+              const voiceOrdinal = nextVoiceOrdinal--;
+              yield* holdThreadLoaded({
+                providerSessionId,
+                threadId: input.threadId,
+                providerThread,
+              });
+              yield* Effect.acquireRelease(
+                markBusy(
+                  providerSessionId,
+                  busyTurnKey(providerThread.id, voiceOrdinal),
+                  entry.runtime,
+                ).pipe(
+                  Effect.flatMap((marked) =>
+                    marked
+                      ? Effect.void
+                      : Effect.fail(
+                          new ProviderVoiceSessionError({
+                            threadId: input.threadId,
+                            detail:
+                              "The provider session was released while voice was starting. Try again.",
+                          }),
+                        ),
+                  ),
+                ),
+                () =>
+                  markIdle(providerSessionId, providerThread.id, voiceOrdinal).pipe(Effect.ignore),
+              );
+              const loadedThread = yield* runtime.resumeThread({
+                providerThread,
+                threadId: input.threadId,
+                modelSelection,
+                runtimePolicy,
+              });
+              if (
+                loadedThread.nativeThreadRef?.driver !== savedNativeThread.driver ||
+                loadedThread.nativeThreadRef.nativeId !== savedNativeThread.nativeId
+              ) {
+                return yield* new ProviderVoiceSessionError({
+                  threadId: input.threadId,
+                  detail: "Could not resume the saved provider conversation for live voice.",
+                });
+              }
+              return runtime.startVoiceSession({
+                providerThread: loadedThread,
+                offerSdp: input.offerSdp,
+              });
+            }),
+          ).pipe(
+            Stream.mapError((cause) =>
+              cause._tag === "ProviderVoiceSessionError"
+                ? cause
+                : new ProviderVoiceSessionError({
+                    threadId: input.threadId,
+                    detail:
+                      cause._tag === "ProviderAdapterProtocolError"
+                        ? cause.detail
+                        : cause._tag === "RuntimePolicyAboveCeilingError"
+                          ? cause.message
+                          : "The voice conversation could not continue.",
+                    cause,
+                  }),
+            ),
+          ),
         shutdown,
         open: (input) =>
           sessionOpen.withLock(
@@ -3740,6 +3874,7 @@ export const layerWithOptions = (
             Stream.changes,
           ),
       } satisfies ProviderSessionManagerV2Shape);
+      return manager;
     }),
   );
 

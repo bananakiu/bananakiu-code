@@ -50,3 +50,25 @@ To switch accounts mid-thread, pick another compatible Codex instance sharing th
 ## OpenAI Chrome extension
 
 Using your signed-in Chrome profile via [OpenAI's Chrome extension](https://learn.chatgpt.com/docs/chrome-extension) requires a browser connection for the Codex thread. For remote environments, forward the remote page's port or use a reachable URL—T3 Code's built-in preview browser uses its own separate session.
+
+## Voice conversations
+
+A Codex thread can hold a spoken conversation. You talk with
+a voice model that hands coding requests to Codex and reads its answers back to
+you. Sign in to the Codex CLI with ChatGPT, select that existing Codex provider in T3,
+and send at least one message in the thread first. Voice availability depends on your account.
+
+Start or stop it with the waveform button in the composer. On web and desktop you
+can also send `/voice` or press `F8`. While it runs, the strip above the composer shows whether it is
+listening or speaking, with buttons to mute your microphone and stop. The command
+palette offers the same actions, and **Voice: Toggle Mute** can be bound in
+**Settings > Keybindings**.
+
+Choose the voice in **Settings > Providers > Codex > Voice**. The change applies
+to your next conversation.
+
+Voice needs a microphone and permission to use it. When you open T3 Code from
+another device, the page must be served over HTTPS for the browser to allow the
+microphone. T3 shows live captions during the call. Coding handoffs and their replies
+appear in the T3 conversation. Codex can also retain the spoken transcript in its
+native thread history so you can refer to it after switching back to typing.

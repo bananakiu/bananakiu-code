@@ -76,6 +76,7 @@ function makeFakeBrowserWindow() {
   const webContents = {
     id: 1,
     session: {
+      setPermissionCheckHandler: vi.fn(),
       setPermissionRequestHandler: vi.fn(),
       webRequest: {
         onBeforeSendHeaders: vi.fn(),
@@ -1674,7 +1675,7 @@ describe("DesktopWindow", () => {
           });
           return callback.mock.lastCall?.[0];
         });
-        assert.deepEqual(answers, [false, true]);
+        assert.deepEqual(answers, [false, false]);
       }).pipe(Effect.provide(layer));
     }),
   );

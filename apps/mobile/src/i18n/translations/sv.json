@@ -5706,5 +5706,19 @@
   "99451a5d2d40440f": "Återkallad av {by}.",
   "3ee30a50b70fffab": "Återkallad av {by}: {reason}",
   "201490988858b511": "återkallad av {by}",
-  "46d614fa7b4bf1e5": "Arbetsflödeskörningar"
+  "46d614fa7b4bf1e5": "Arbetsflödeskörningar",
+  "3d686e0fa994ee0c": "Direktröst kräver ett befintligt Codex CLI-konto inloggat med ChatGPT.",
+  "7bb44ce193ee0fcf": "Installera Codex innan du startar direktröst.",
+  "7ed2d56f85b07e85": "Logga in på Codex med ChatGPT innan du startar direktröst.",
+  "1ed81b324ae15d06": "Direktröst kräver ett Codex CLI-konto inloggat med ChatGPT.",
+  "823e4a35ba91a124": "Röstsamtalet flyttades till ett annat fönster eller en annan enhet.",
+  "5f1973fa3f60dd9b": "Röstsamtalet avslutades.",
+  "a53db1aa31b7b8a5": "Röstsamtalet avslutades: {reason}.",
+  "91ed2a58f11e1a25": "Åtkomst till mikrofonen nekades.",
+  "2790ccdd22d4ae74": "Ingen mikrofon hittades.",
+  "f0629e45d48ce196": "Röstsamtalet misslyckades.",
+  "94e31616726be446": "Tidsgränsen för röstanslutningen överskreds.",
+  "e9f5c98d0a61d00d": "Röstanslutningen bröts.",
+  "2bcffc34f88491f1": "Kunde inte skapa ett erbjudande för röstanslutning.",
+  "94384d68836f40d4": "Skicka ett meddelande i den här Codex-tråden innan du startar röst."
 }

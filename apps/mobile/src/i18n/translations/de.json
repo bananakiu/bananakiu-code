@@ -5706,5 +5706,19 @@
   "99451a5d2d40440f": "Zurückgezogen von {by}.",
   "3ee30a50b70fffab": "Zurückgezogen von {by}: {reason}",
   "201490988858b511": "zurückgezogen von {by}",
-  "46d614fa7b4bf1e5": "Workflow-Ausführungen"
+  "46d614fa7b4bf1e5": "Workflow-Ausführungen",
+  "3d686e0fa994ee0c": "Für Live-Sprache ist ein bestehendes, mit ChatGPT angemeldetes Codex-CLI-Konto erforderlich.",
+  "7bb44ce193ee0fcf": "Installiere Codex, bevor du Live-Sprache startest.",
+  "7ed2d56f85b07e85": "Melde dich mit ChatGPT bei Codex an, bevor du Live-Sprache startest.",
+  "1ed81b324ae15d06": "Für Live-Sprache ist ein mit ChatGPT angemeldetes Codex-CLI-Konto erforderlich.",
+  "823e4a35ba91a124": "Die Sprachunterhaltung wurde in ein anderes Fenster oder auf ein anderes Gerät verschoben.",
+  "5f1973fa3f60dd9b": "Die Sprachunterhaltung wurde beendet.",
+  "a53db1aa31b7b8a5": "Sprachunterhaltung beendet: {reason}.",
+  "91ed2a58f11e1a25": "Der Mikrofonzugriff wurde verweigert.",
+  "2790ccdd22d4ae74": "Es wurde kein Mikrofon gefunden.",
+  "f0629e45d48ce196": "Die Sprachunterhaltung ist fehlgeschlagen.",
+  "94e31616726be446": "Zeitüberschreitung bei der Sprachverbindung.",
+  "e9f5c98d0a61d00d": "Die Sprachverbindung wurde unterbrochen.",
+  "2bcffc34f88491f1": "Das Angebot für die Sprachverbindung konnte nicht erstellt werden.",
+  "94384d68836f40d4": "Sende eine Nachricht in diesem Codex-Thread, bevor du Sprache startest."
 }

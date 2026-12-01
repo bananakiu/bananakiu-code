@@ -5708,5 +5708,19 @@
   "99451a5d2d40440f": "Withdrawn by {by}.",
   "3ee30a50b70fffab": "Withdrawn by {by}: {reason}",
   "201490988858b511": "withdrawn by {by}",
-  "46d614fa7b4bf1e5": "Workflow runs"
+  "46d614fa7b4bf1e5": "Workflow runs",
+  "3d686e0fa994ee0c": "Live voice requires an existing Codex CLI account signed in with ChatGPT.",
+  "7bb44ce193ee0fcf": "Install Codex before starting live voice.",
+  "7ed2d56f85b07e85": "Sign in to Codex with ChatGPT before starting live voice.",
+  "1ed81b324ae15d06": "Live voice requires a Codex CLI account signed in with ChatGPT.",
+  "823e4a35ba91a124": "Voice conversation moved to another window or device.",
+  "5f1973fa3f60dd9b": "Voice conversation ended.",
+  "a53db1aa31b7b8a5": "Voice conversation ended: {reason}.",
+  "91ed2a58f11e1a25": "Microphone access was denied.",
+  "2790ccdd22d4ae74": "No microphone was found.",
+  "f0629e45d48ce196": "Voice conversation failed.",
+  "94e31616726be446": "Voice connection timed out.",
+  "e9f5c98d0a61d00d": "Voice connection was lost.",
+  "2bcffc34f88491f1": "Could not create a voice connection offer.",
+  "94384d68836f40d4": "Send a message in this Codex thread before starting voice."
 }

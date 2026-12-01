@@ -11,13 +11,17 @@ import * as Schema from "effect/Schema";
 import * as Scope from "effect/Scope";
 
 import * as Electron from "electron";
+import { isLocalVoiceBuild, LOCAL_VOICE_APP_SCHEME } from "../app/localVoiceBuild.ts";
 
 export const DESKTOP_HOST = "app";
 const DESKTOP_PRODUCTION_SCHEME = "t3code";
 const DESKTOP_DEVELOPMENT_SCHEME = "t3code-dev";
 
 export function getDesktopScheme(isDevelopment: boolean): string {
-  return isDevelopment ? DESKTOP_DEVELOPMENT_SCHEME : DESKTOP_PRODUCTION_SCHEME;
+  if (isDevelopment) return DESKTOP_DEVELOPMENT_SCHEME;
+  return isLocalVoiceBuild(Electron.app.getVersion())
+    ? LOCAL_VOICE_APP_SCHEME
+    : DESKTOP_PRODUCTION_SCHEME;
 }
 
 export function getDesktopOrigin(isDevelopment: boolean): string {

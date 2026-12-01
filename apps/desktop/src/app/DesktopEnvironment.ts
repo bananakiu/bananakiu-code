@@ -16,6 +16,7 @@ import * as DesktopConfig from "./DesktopConfig.ts";
 import { resolveLinuxDesktopEntryName } from "./DesktopEarlyElectronStartup.ts";
 import { resolveDesktopBaseDir, resolveDesktopStateDir } from "./DesktopStatePaths.ts";
 import { isNightlyDesktopVersion } from "../updates/updateChannels.ts";
+import { isLocalVoiceBuild, LOCAL_VOICE_APP_NAME } from "./localVoiceBuild.ts";
 import type { OtlpProtocol } from "@t3tools/shared/observability";
 
 export interface MakeDesktopEnvironmentInput {
@@ -104,6 +105,9 @@ export function resolveDesktopAppBranding(input: {
   readonly appVersion: string;
 }): DesktopAppBranding {
   const stageLabel = resolveDesktopAppStageLabel(input);
+  if (isLocalVoiceBuild(input.appVersion)) {
+    return { baseName: LOCAL_VOICE_APP_NAME, stageLabel, displayName: LOCAL_VOICE_APP_NAME };
+  }
   return {
     baseName: APP_BASE_NAME,
     stageLabel,
@@ -149,18 +153,26 @@ const make = Effect.fn("desktop.environment.make")(function* (
   const homeDirectory = input.homeDirectory;
   const devServerUrl = config.devServerUrl;
   const isDevelopment = Option.isSome(devServerUrl);
+  const localVoiceBuild = input.platform === "darwin" && isLocalVoiceBuild(input.appVersion);
+  const t3Home = localVoiceBuild
+    ? Option.orElse(config.t3Home, () => Option.some(path.join(homeDirectory, ".t3-live-voice")))
+    : config.t3Home;
   const appDataDirectory =
     input.platform === "win32"
       ? Option.getOrElse(config.appDataDirectory, () =>
           path.join(homeDirectory, "AppData", "Roaming"),
         )
       : input.platform === "darwin"
-        ? path.join(homeDirectory, "Library", "Application Support")
+        ? Option.getOrElse(config.macAppDataDirectory, () =>
+            localVoiceBuild
+              ? path.join(homeDirectory, "Library", "Application Support", LOCAL_VOICE_APP_NAME)
+              : path.join(homeDirectory, "Library", "Application Support"),
+          )
         : Option.getOrElse(config.xdgConfigHome, () => path.join(homeDirectory, ".config"));
   const baseDir = resolveDesktopBaseDir({
     homeDirectory,
     joinPath: path.join,
-    t3Home: config.t3Home,
+    t3Home,
   });
   const rootDir = path.resolve(input.dirname, "../../..");
   const appRoot = input.isPackaged ? input.appPath : rootDir;
@@ -177,7 +189,7 @@ const make = Effect.fn("desktop.environment.make")(function* (
     baseDir,
     isDevelopment,
     joinPath: path.join,
-    t3Home: config.t3Home,
+    t3Home,
   });
   const linuxApplicationsDir = path.join(
     Option.getOrElse(config.xdgDataHome, () => path.join(homeDirectory, ".local", "share")),
