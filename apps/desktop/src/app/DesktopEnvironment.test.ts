@@ -60,6 +60,19 @@ describe("DesktopEnvironment", () => {
     }),
   );
 
+  it.effect("uses the fork name and keeps the existing voice edition profile", () =>
+    Effect.gen(function* () {
+      const environment = yield* makeEnvironment({ appVersion: "0.1.13-pr.livevoice.2" });
+
+      assert.equal(environment.displayName, "Bananakiu Code");
+      assert.equal(
+        environment.appDataDirectory,
+        "/Users/alice/Library/Application Support/T3 Live Voice",
+      );
+      assert.equal(environment.stateDir, "/Users/alice/.t3-live-voice/userdata");
+    }),
+  );
+
   it.effect("keeps implicit development state separate from production state", () =>
     Effect.gen(function* () {
       const development = yield* makeEnvironment(

@@ -44,6 +44,7 @@ import {
   resolveMacPasskeySigningConfiguration,
   resolveMergedStageDependencies,
   resolveBuildOptions,
+  resolveDesktopBuildIconAssets,
   stageWslRuntimeArchive,
   ancestorNodeModulesPaths,
   copyDirectoryPreservingSymlinks,
@@ -537,8 +538,28 @@ it.layer(NodeServices.layer)("build-desktop-artifact", (it) => {
         undefined,
       );
 
+      const localVoice = yield* createBuildConfig(
+        "mac",
+        "dmg",
+        "0.1.13-pr.livevoice.2",
+        false,
+        false,
+        undefined,
+        undefined,
+      );
+
       assert.isNull(preview.publish);
       assert.isNull(previewChannel.publish);
+      assert.isNull(localVoice.publish);
+      assert.equal(localVoice.productName, "Bananakiu Code");
+      assert.equal(localVoice.appId, "com.t3tools.t3code.live-voice.local");
+      assert.deepPropertyVal(localVoice.mac, "protocols", [
+        { name: "Bananakiu Code", schemes: ["t3livevoice"] },
+      ]);
+      assert.equal(
+        resolveDesktopBuildIconAssets("0.1.13-pr.livevoice.2").macIconPng,
+        "assets/bananakiu/desktop-icon.png",
+      );
       assert.deepStrictEqual(release.publish, [
         {
           provider: "github",

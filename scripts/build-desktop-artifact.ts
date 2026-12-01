@@ -46,6 +46,7 @@ import {
   LOCAL_VOICE_APP_ID,
   LOCAL_VOICE_APP_NAME,
   LOCAL_VOICE_APP_SCHEME,
+  LOCAL_VOICE_LEGACY_NAME,
 } from "../apps/desktop/src/app/localVoiceBuild.ts";
 import { selectDesktopRuntimeExternalDependencies } from "./lib/desktop-external-packages.ts";
 import { resolveCatalogDependencies } from "./lib/resolve-catalog.ts";
@@ -2782,7 +2783,9 @@ export function resolveDesktopBuildIconAssets(version: string): DesktopBuildIcon
   }
 
   return {
-    macIconPng: BRAND_ASSET_PATHS.productionMacIconPng,
+    macIconPng: isLocalVoiceBuild(version)
+      ? "assets/bananakiu/desktop-icon.png"
+      : BRAND_ASSET_PATHS.productionMacIconPng,
     linuxIconPng: BRAND_ASSET_PATHS.productionLinuxIconPng,
     windowsIconIco: BRAND_ASSET_PATHS.productionWindowsIconIco,
   };
@@ -2827,11 +2830,14 @@ export const createBuildConfig = Effect.fn("createBuildConfig")(function* (
   arch?: typeof BuildArch.Type,
 ) {
   const localVoiceBuild = platform === "mac" && isLocalVoiceBuild(version);
+  const productName = resolveDesktopProductName(version);
   const buildConfig: Record<string, unknown> = {
     afterPack: (yield* Path.Path).join(yield* RepoRoot, "scripts/prepare-server-compile-cache.cjs"),
     appId: localVoiceBuild ? LOCAL_VOICE_APP_ID : DESKTOP_APP_ID,
-    productName: resolveDesktopProductName(version),
-    artifactName: "T3-Code-${version}-${arch}.${ext}",
+    productName,
+    artifactName: localVoiceBuild
+      ? "Bananakiu-Code-${version}-${arch}.${ext}"
+      : "T3-Code-${version}-${arch}.${ext}",
     electronLanguages: [...DESKTOP_ELECTRON_LANGUAGES],
     // runAsNode stays on: the app starts its server, helpers and the `t3` shim by running this
     // binary as Node, and that mode still accepts inspector flags.
@@ -2884,31 +2890,26 @@ export const createBuildConfig = Effect.fn("createBuildConfig")(function* (
   if (platform === "mac") {
     const path = yield* Path.Path;
     const repoRoot = yield* RepoRoot;
+    const permissionAppName = localVoiceBuild ? productName : "T3 Code";
     buildConfig.mac = {
       target: target === "dmg" ? [target, "zip"] : [target],
       icon: "icon.icns",
       category: "public.app-category.developer-tools",
       extendInfo: {
+        ...(localVoiceBuild
+          ? { CFBundleDisplayName: productName, CFBundleName: LOCAL_VOICE_LEGACY_NAME }
+          : {}),
         // macOS 26 offers Messages/Mail codes in every text field unless opted out.
         NSAutoFillRequiresTextContentTypeForOneTimeCodeOnMac: true,
-        NSLocalNetworkUsageDescription:
-          "T3 Code connects to devices on your local network for remote environments and commands run by terminals and coding agents.",
-        NSCalendarsUsageDescription:
-          "Commands you run in T3 Code may need access to your calendars.",
-        NSCalendarsFullAccessUsageDescription:
-          "Commands you run in T3 Code may need to read and write your calendar events.",
-        NSCalendarsWriteOnlyAccessUsageDescription:
-          "Commands you run in T3 Code may need to add events to your calendars.",
-        NSScreenCaptureUsageDescription:
-          "T3 Code captures the active window when you use the window capture shortcut.",
-        NSCameraUsageDescription:
-          "T3 Code lets commands run by terminals and coding agents use the camera.",
-        NSMicrophoneUsageDescription:
-          "T3 Code uses the microphone for voice conversations and commands run by terminals and coding agents.",
-        NSAppleEventsUsageDescription:
-          "T3 Code lets commands run by terminals and coding agents control other apps.",
-        NSSpeechRecognitionUsageDescription:
-          "T3 Code transcribes your dictation on this Mac when you choose Apple Speech.",
+        NSLocalNetworkUsageDescription: `${permissionAppName} connects to devices on your local network for remote environments and commands run by terminals and coding agents.`,
+        NSCalendarsUsageDescription: `Commands you run in ${permissionAppName} may need access to your calendars.`,
+        NSCalendarsFullAccessUsageDescription: `Commands you run in ${permissionAppName} may need to read and write your calendar events.`,
+        NSCalendarsWriteOnlyAccessUsageDescription: `Commands you run in ${permissionAppName} may need to add events to your calendars.`,
+        NSScreenCaptureUsageDescription: `${permissionAppName} captures the active window when you use the window capture shortcut.`,
+        NSCameraUsageDescription: `${permissionAppName} lets commands run by terminals and coding agents use the camera.`,
+        NSMicrophoneUsageDescription: `${permissionAppName} uses the microphone for voice conversations and commands run by terminals and coding agents.`,
+        NSAppleEventsUsageDescription: `${permissionAppName} lets commands run by terminals and coding agents control other apps.`,
+        NSSpeechRecognitionUsageDescription: `${permissionAppName} transcribes your dictation on this Mac when you choose Apple Speech.`,
         // macOS lists an app under Default web browser only when it opens web
         // pages as documents as well as http and https links (see protocols).
         ...(localVoiceBuild

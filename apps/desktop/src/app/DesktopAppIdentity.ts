@@ -11,7 +11,7 @@ import * as ElectronApp from "../electron/ElectronApp.ts";
 import * as DesktopAssets from "./DesktopAssets.ts";
 import * as DesktopEnvironment from "./DesktopEnvironment.ts";
 import * as DesktopUserData from "./DesktopUserData.ts";
-import { isLocalVoiceBuild } from "./localVoiceBuild.ts";
+import { isLocalVoiceBuild, LOCAL_VOICE_LEGACY_NAME } from "./localVoiceBuild.ts";
 
 const COMMIT_HASH_PATTERN = /^[0-9a-f]{7,40}$/i;
 const COMMIT_HASH_DISPLAY_LENGTH = 12;
@@ -95,7 +95,7 @@ export const make = Effect.gen(function* () {
     // Electron strips spaces but keeps parentheses in its User-Agent token, breaking Turnstile in preview sessions.
     yield* electronApp.setName(
       isLocalVoiceBuild(environment.appVersion)
-        ? environment.displayName
+        ? LOCAL_VOICE_LEGACY_NAME
         : `${environment.branding.baseName} ${environment.branding.stageLabel}`,
     );
     yield* electronApp.setAboutPanelOptions({

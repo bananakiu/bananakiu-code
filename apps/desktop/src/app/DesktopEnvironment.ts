@@ -16,7 +16,11 @@ import * as DesktopConfig from "./DesktopConfig.ts";
 import { resolveLinuxDesktopEntryName } from "./DesktopEarlyElectronStartup.ts";
 import { resolveDesktopBaseDir, resolveDesktopStateDir } from "./DesktopStatePaths.ts";
 import { isNightlyDesktopVersion } from "../updates/updateChannels.ts";
-import { isLocalVoiceBuild, LOCAL_VOICE_APP_NAME } from "./localVoiceBuild.ts";
+import {
+  isLocalVoiceBuild,
+  LOCAL_VOICE_APP_NAME,
+  LOCAL_VOICE_LEGACY_NAME,
+} from "./localVoiceBuild.ts";
 import type { OtlpProtocol } from "@t3tools/shared/observability";
 
 export interface MakeDesktopEnvironmentInput {
@@ -165,7 +169,7 @@ const make = Effect.fn("desktop.environment.make")(function* (
       : input.platform === "darwin"
         ? Option.getOrElse(config.macAppDataDirectory, () =>
             localVoiceBuild
-              ? path.join(homeDirectory, "Library", "Application Support", LOCAL_VOICE_APP_NAME)
+              ? path.join(homeDirectory, "Library", "Application Support", LOCAL_VOICE_LEGACY_NAME)
               : path.join(homeDirectory, "Library", "Application Support"),
           )
         : Option.getOrElse(config.xdgConfigHome, () => path.join(homeDirectory, ".config"));
