@@ -231,6 +231,29 @@ describe("matchesReadAloudRecording", () => {
     ).toBe(false);
   });
 
+  it("allows a source sentence pause to be transcribed as a comma", () => {
+    const source = "Bonjour. Le jardin est calme. À bientôt.";
+    const transcript = "Bonjour, le jardin est calme. À bientôt!";
+    expect(matchesReadAloudRecording(source, transcript)).toBe(true);
+    expect(matchesReadAloudText(source, transcript)).toBe(false);
+    expect(matchesReadAloudRecording(source, "Bonjour le jardin est calme. À bientôt!")).toBe(
+      false,
+    );
+    expect(matchesReadAloudRecording(source, "Bonjour, le jardin est fermé. À bientôt!")).toBe(
+      false,
+    );
+    expect(matchesReadAloudRecording(source, "Bonjour, le jardin, est calme. À bientôt!")).toBe(
+      false,
+    );
+    expect(
+      matchesReadAloudRecording("Bonjour. Il fait 0.50 degrés.", "Bonjour, il fait 0.5 degrés."),
+    ).toBe(false);
+    expect(matchesReadAloudRecording("Bonjour. Run gitStatus.", "Bonjour, run Gitstatus.")).toBe(
+      false,
+    );
+    expect(matchesReadAloudRecording("Bonjour. Run x != 0.", "Bonjour, run x = 0.")).toBe(false);
+  });
+
   it.each([
     [
       "One. Room two zero four. Two. Reference A B C seven one nine. Three. Code R X five six two.",

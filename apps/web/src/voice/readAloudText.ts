@@ -368,6 +368,29 @@ function matchesAcousticNumberedPassage(source: string, transcript: string): boo
   return false;
 }
 
+function matchesAcousticSentenceBreaks(source: string, transcript: string): boolean {
+  const expected = normalizeProse(source)?.split(" ");
+  const spoken = normalizeProse(transcript)?.split(" ");
+  if (!expected || !spoken || expected.length !== spoken.length) return false;
+
+  let boundary = 0;
+  let changed = false;
+  // Only a full stop that the source uses as an internal sentence break can become a comma.
+  for (const { segment } of [...sentences.segment(source)].slice(0, -1)) {
+    const sentence = normalizeProse(segment, false);
+    if (sentence === null) return false;
+    boundary += sentence.split(" ").length;
+    const ending = expected[boundary - 1];
+    if (!ending?.endsWith(".") || !/[\p{L}\p{M}]{3,}\.$/u.test(segment.trimEnd())) continue;
+    const commaEnding = ending.slice(0, -1) + ",";
+    if (spoken[boundary - 1] === commaEnding) {
+      expected[boundary - 1] = commaEnding;
+      changed = true;
+    }
+  }
+  return changed && expected.every((word, index) => word === spoken[index]);
+}
+
 export function matchesReadAloudRecording(source: string, transcript: string): boolean {
   if (matchesReadAloudText(source, transcript)) return true;
   const expected = source.trim();
@@ -375,6 +398,7 @@ export function matchesReadAloudRecording(source: string, transcript: string): b
   const expectedSentences = [...sentences.segment(expected)];
   const spokenSentences = [...sentences.segment(spoken)];
   return (
+    matchesAcousticSentenceBreaks(expected, spoken) ||
     matchesRecordedIdentifier(expected, spoken) ||
     (expectedSentences.length > 1 &&
       expectedSentences.length === spokenSentences.length &&
