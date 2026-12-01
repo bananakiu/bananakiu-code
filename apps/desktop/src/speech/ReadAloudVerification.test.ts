@@ -7,6 +7,7 @@ import { describe, expect, test } from "vite-plus/test";
 import {
   cancelReadAloudAudioVerification,
   findReadAloudWhisperModel,
+  selectReadAloudWhisperModel,
   validateReadAloudWav,
   verifyReadAloudAudio,
 } from "./ReadAloudVerification.ts";
@@ -55,31 +56,30 @@ describe("read-aloud WAV validation", () => {
   });
 });
 
-test("selects the explicit model, the edition's multilingual model, then the legacy fallback", async () => {
+test("selects installed models, prefers the edition English model, and honors an explicit path", async () => {
   const home = await NodeFSP.mkdtemp(NodePath.join(NodeOS.tmpdir(), "t3-read-aloud-model-"));
   try {
     const legacy = NodePath.join(home, ".cache/hyperframes/whisper/models/ggml-small.en.bin");
-    const standard = NodePath.join(
-      home,
-      "Library/Application Support/Bananakiu Code/whisper/ggml-small.bin",
-    );
+    const directory = NodePath.join(home, "Library/Application Support/Bananakiu Code/whisper");
+    const multilingual = NodePath.join(directory, "ggml-small.bin");
+    const english = NodePath.join(directory, "ggml-small.en.bin");
     const custom = NodePath.join(home, "configured.bin");
+    const discover = () => findReadAloudWhisperModel({ home, configuredModel: undefined });
+    await NodeFSP.mkdir(directory, { recursive: true });
     await NodeFSP.mkdir(NodePath.dirname(legacy), { recursive: true });
     await NodeFSP.writeFile(legacy, "");
-    await expect(findReadAloudWhisperModel({ home, configuredModel: undefined })).resolves.toEqual({
-      path: legacy,
-      language: "en",
+    await expect(discover()).resolves.toEqual({
+      kind: "single",
+      model: { path: legacy, language: "en" },
     });
-    await NodeFSP.mkdir(NodePath.dirname(standard), { recursive: true });
-    await NodeFSP.writeFile(standard, "");
-    await expect(findReadAloudWhisperModel({ home, configuredModel: undefined })).resolves.toEqual({
-      path: standard,
-      language: "auto",
-    });
+    await NodeFSP.writeFile(multilingual, "");
+    await expect(discover()).resolves.toEqual({ kind: "detect", multilingual, english: legacy });
+    await NodeFSP.writeFile(english, "");
+    await expect(discover()).resolves.toEqual({ kind: "detect", multilingual, english });
     await NodeFSP.writeFile(custom, "");
     await expect(findReadAloudWhisperModel({ home, configuredModel: custom })).resolves.toEqual({
-      path: custom,
-      language: "auto",
+      kind: "single",
+      model: { path: custom, language: "auto" },
     });
     await expect(
       findReadAloudWhisperModel({ home, configuredModel: "relative.bin" }),
@@ -87,7 +87,49 @@ test("selects the explicit model, the edition's multilingual model, then the leg
     await expect(
       findReadAloudWhisperModel({ home, configuredModel: NodePath.join(home, "missing.bin") }),
     ).rejects.toThrow("installed Whisper model");
+    await NodeFSP.rm(legacy);
+    await NodeFSP.rm(english);
+    await expect(discover()).resolves.toEqual({
+      kind: "single",
+      model: { path: multilingual, language: "auto" },
+    });
+    await NodeFSP.rm(multilingual);
+    await NodeFSP.writeFile(english, "");
+    await expect(discover()).resolves.toEqual({
+      kind: "single",
+      model: { path: english, language: "en" },
+    });
   } finally {
     await NodeFSP.rm(home, { recursive: true, force: true });
   }
+});
+
+describe("local speech language selection", () => {
+  const plan = {
+    kind: "detect",
+    multilingual: "/multilingual.bin",
+    english: "/english.bin",
+  } satisfies Parameters<typeof selectReadAloudWhisperModel>[0];
+
+  test.each([
+    [{ result: { language: "en" } }, "/english.bin", "en"],
+    [{ result: { language: "fr" } }, "/multilingual.bin", "fr"],
+    [{ result: { language: "yue" } }, "/multilingual.bin", "yue"],
+    [{ result: { language: "zz" } }, "/multilingual.bin", "auto"],
+    [{ result: { language: "--output-file" } }, "/multilingual.bin", "auto"],
+    [{ result: { language: 1 } }, "/multilingual.bin", "auto"],
+    [{ language: "en" }, "/multilingual.bin", "auto"],
+    [undefined, "/multilingual.bin", "auto"],
+  ])("selects one transcription model for %j", (detection, path, language) => {
+    expect(selectReadAloudWhisperModel(plan, detection)).toEqual({ path, language });
+  });
+
+  test("does not reinterpret a single or explicit model", () => {
+    expect(
+      selectReadAloudWhisperModel(
+        { kind: "single", model: { path: "/custom.bin", language: "auto" } },
+        { result: { language: "en" } },
+      ),
+    ).toEqual({ path: "/custom.bin", language: "auto" });
+  });
 });

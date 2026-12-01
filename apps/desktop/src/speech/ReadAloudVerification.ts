@@ -39,55 +39,93 @@ export function validateReadAloudWav(wav: Uint8Array): void {
     throw invalid();
 }
 
+type WhisperModel = { path: string; language: string };
+type WhisperModelPlan =
+  | { kind: "single"; model: WhisperModel }
+  | { kind: "detect"; multilingual: string; english: string };
+
+async function installedModel(path: string): Promise<boolean> {
+  return (
+    NodePath.isAbsolute(path) &&
+    NodeFSP.stat(path).then(
+      (info) => info.isFile(),
+      () => false,
+    )
+  );
+}
+
 export async function findReadAloudWhisperModel({
   home,
   configuredModel,
 }: {
   home: string;
   configuredModel: string | undefined;
-}) {
-  const candidates =
-    configuredModel === undefined
-      ? [
-          {
-            path: NodePath.join(
-              home,
-              "Library",
-              "Application Support",
-              LOCAL_VOICE_APP_NAME,
-              "whisper",
-              "ggml-small.bin",
-            ),
-            language: "auto",
-          },
-          {
-            path: NodePath.join(
-              home,
-              ".cache",
-              "hyperframes",
-              "whisper",
-              "models",
-              "ggml-small.en.bin",
-            ),
-            language: "en",
-          },
-        ]
-      : [{ path: configuredModel, language: "auto" }];
-
-  for (const model of candidates) {
-    if (
-      NodePath.isAbsolute(model.path) &&
-      (await NodeFSP.stat(model.path).then(
-        (info) => info.isFile(),
-        () => false,
-      ))
-    ) {
-      return model;
+}): Promise<WhisperModelPlan> {
+  if (configuredModel !== undefined) {
+    if (await installedModel(configuredModel)) {
+      return { kind: "single", model: { path: configuredModel, language: "auto" } };
     }
+  } else {
+    const directory = NodePath.join(
+      home,
+      "Library",
+      "Application Support",
+      LOCAL_VOICE_APP_NAME,
+      "whisper",
+    );
+    const multilingual = NodePath.join(directory, "ggml-small.bin");
+    const editionEnglish = NodePath.join(directory, "ggml-small.en.bin");
+    const legacyEnglish = NodePath.join(
+      home,
+      ".cache",
+      "hyperframes",
+      "whisper",
+      "models",
+      "ggml-small.en.bin",
+    );
+    const [hasMultilingual, hasEditionEnglish, hasLegacyEnglish] = await Promise.all([
+      installedModel(multilingual),
+      installedModel(editionEnglish),
+      installedModel(legacyEnglish),
+    ]);
+    const english = hasEditionEnglish
+      ? editionEnglish
+      : hasLegacyEnglish
+        ? legacyEnglish
+        : undefined;
+    if (hasMultilingual && english) return { kind: "detect", multilingual, english };
+    if (hasMultilingual) return { kind: "single", model: { path: multilingual, language: "auto" } };
+    if (english) return { kind: "single", model: { path: english, language: "en" } };
   }
   throw new Error(
     "Local read-aloud verification requires an installed Whisper model at an absolute path.",
   );
+}
+
+const languageNames = new Intl.DisplayNames(["en"], { type: "language", fallback: "none" });
+
+export function selectReadAloudWhisperModel(
+  plan: WhisperModelPlan,
+  detection: unknown,
+): WhisperModel {
+  if (plan.kind === "single") return plan.model;
+  const result =
+    typeof detection === "object" && detection !== null && "result" in detection
+      ? detection.result
+      : undefined;
+  const language =
+    typeof result === "object" && result !== null && "language" in result
+      ? result.language
+      : undefined;
+  if (language === "en") return { path: plan.english, language };
+  if (
+    typeof language !== "string" ||
+    !/^[a-z]{2,3}$/.test(language) ||
+    !languageNames.of(language)
+  ) {
+    return { path: plan.multilingual, language: "auto" };
+  }
+  return { path: plan.multilingual, language };
 }
 
 async function findExecutable(name: string): Promise<string> {
@@ -122,6 +160,28 @@ function runLocalTool(path: string, args: string[], signal: AbortSignal): Promis
   });
 }
 
+async function detectReadAloudLanguage(
+  whisper: string,
+  model: string,
+  audio: string,
+  output: string,
+  signal: AbortSignal,
+): Promise<unknown> {
+  try {
+    await runLocalTool(
+      whisper,
+      ["-m", model, "-f", audio, "-dl", "-l", "auto", "-oj", "-of", output],
+      signal,
+    );
+    const detectionPath = output + ".json";
+    if ((await NodeFSP.stat(detectionPath)).size > maxTranscriptBytes) return undefined;
+    return JSON.parse(await NodeFSP.readFile(detectionPath, { encoding: "utf8", signal }));
+  } catch {
+    signal.throwIfAborted();
+    return undefined;
+  }
+}
+
 let activeJob: { requestId: string | undefined; controller: AbortController } | undefined;
 
 export function cancelReadAloudAudioVerification(requestId: string): void {
@@ -148,7 +208,7 @@ export async function verifyReadAloudAudio({
   }, jobTimeoutMs);
   let directory: string | undefined;
   try {
-    const { path: model, language } = await findReadAloudWhisperModel({
+    const plan = await findReadAloudWhisperModel({
       home: NodeOS.homedir(),
       configuredModel: process.env.T3_READ_ALOUD_WHISPER_MODEL,
     });
@@ -180,6 +240,17 @@ export async function verifyReadAloudAudio({
       ],
       signal,
     );
+    const detection =
+      plan.kind === "detect"
+        ? await detectReadAloudLanguage(
+            whisper,
+            plan.multilingual,
+            audio,
+            NodePath.join(directory, "language"),
+            signal,
+          )
+        : undefined;
+    const { path: model, language } = selectReadAloudWhisperModel(plan, detection);
     await runLocalTool(
       whisper,
       ["-m", model, "-f", audio, "-l", language, "-otxt", "-of", output],

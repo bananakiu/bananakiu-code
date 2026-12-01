@@ -104,9 +104,12 @@ export function splitReadAloudText(text: string): string[] {
   return chunks;
 }
 
+export function isTinyReadAloudSpan(text: string): boolean {
+  return countWords(text) <= 8;
+}
+
 export function splitReadAloudRetry(text: string): string[] {
-  const wordCount = countWords(text);
-  if (wordCount <= 8) return [text];
+  if (isTinyReadAloudSpan(text)) return [text];
 
   const middle = text.length / 2;
   const items = numberedPassage(text);
@@ -355,7 +358,11 @@ function matchesAcousticNumberedPassage(source: string, transcript: string): boo
     const matchesBody = (end: number, beforeLabel: boolean) => {
       const body = transcript.slice(bodyStart, end).trim();
       const spoken = beforeLabel && !item.body.endsWith(",") ? body.replace(/,$/u, "") : body;
-      return matchesProse(item.body, spoken) || matchesRecordedIdentifier(item.body, spoken);
+      return (
+        matchesProse(item.body, spoken) ||
+        matchesAcousticProse(item.body, spoken) ||
+        matchesRecordedIdentifier(item.body, spoken)
+      );
     };
     if (!next) return matchesBody(transcript.length, false);
     const boundary = labels.find(
@@ -368,27 +375,46 @@ function matchesAcousticNumberedPassage(source: string, transcript: string): boo
   return false;
 }
 
-function matchesAcousticSentenceBreaks(source: string, transcript: string): boolean {
+const doubleQuotes = /["“”«»「」]/gu;
+const acousticQuote = new RegExp(
+  `(?:^|(?<=\\s))"(?<words>${proseWord.source}(?:\\s+${proseWord.source})*[.!?]?)"(?=$|[\\s,.!?;:])`,
+  "gu",
+);
+const quotedSource = /["“”«»「」]/u;
+const coordinationWord = /^(?:and|but|or|nor)$/u;
+const prosePauseWord = new RegExp(`^${proseWord.source}$`, "u");
+
+function matchesAcousticProse(source: string, transcript: string): boolean {
+  const candidate = quotedSource.test(source)
+    ? transcript
+    : transcript.replace(doubleQuotes, '"').replace(acousticQuote, "$<words>");
   const expected = normalizeProse(source)?.split(" ");
-  const spoken = normalizeProse(transcript)?.split(" ");
+  const spoken = normalizeProse(candidate)?.split(" ");
   if (!expected || !spoken || expected.length !== spoken.length) return false;
 
+  const sentenceBreaks = new Set<number>();
   let boundary = 0;
-  let changed = false;
-  // Only a full stop that the source uses as an internal sentence break can become a comma.
   for (const { segment } of [...sentences.segment(source)].slice(0, -1)) {
     const sentence = normalizeProse(segment, false);
     if (sentence === null) return false;
     boundary += sentence.split(" ").length;
-    const ending = expected[boundary - 1];
-    if (!ending?.endsWith(".") || !/[\p{L}\p{M}]{3,}\.$/u.test(segment.trimEnd())) continue;
-    const commaEnding = ending.slice(0, -1) + ",";
-    if (spoken[boundary - 1] === commaEnding) {
-      expected[boundary - 1] = commaEnding;
-      changed = true;
-    }
+    if (/[\p{L}\p{M}]{3,}\.$/u.test(segment.trimEnd())) sentenceBreaks.add(boundary - 1);
   }
-  return changed && expected.every((word, index) => word === spoken[index]);
+
+  return expected.every((word, index) => {
+    if (word === spoken[index]) return true;
+    if (sentenceBreaks.has(index) && word.endsWith(".")) {
+      return spoken[index] === word.slice(0, -1) + ",";
+    }
+    const nextWord = expected[index + 1];
+    return (
+      nextWord !== undefined &&
+      coordinationWord.test(nextWord) &&
+      /[\p{L}\p{M}]{2}/u.test(word) &&
+      prosePauseWord.test(word) &&
+      spoken[index] === word + ","
+    );
+  });
 }
 
 export function matchesReadAloudRecording(source: string, transcript: string): boolean {
@@ -398,7 +424,7 @@ export function matchesReadAloudRecording(source: string, transcript: string): b
   const expectedSentences = [...sentences.segment(expected)];
   const spokenSentences = [...sentences.segment(spoken)];
   return (
-    matchesAcousticSentenceBreaks(expected, spoken) ||
+    matchesAcousticProse(expected, spoken) ||
     matchesRecordedIdentifier(expected, spoken) ||
     (expectedSentences.length > 1 &&
       expectedSentences.length === spokenSentences.length &&

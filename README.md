@@ -43,14 +43,14 @@ Place the [multilingual Whisper small model from the whisper.cpp project](https:
 )
 ```
 
-To reuse a different local model, set `T3_READ_ALOUD_WHISPER_MODEL` to its absolute path in the environment that launches the desktop app. An explicit override takes priority and must point to an existing file. With no override, the app checks the edition’s multilingual model first, then the existing English-only `~/.cache/hyperframes/whisper/models/ggml-small.en.bin` cache. Bananakiu Code leaves tool installation and model downloads to you.
+To reuse a different local model, set `T3_READ_ALOUD_WHISPER_MODEL` to its absolute path in the environment that launches the desktop app. An explicit override takes priority and must point to an existing file. Optionally place the [English-only small model](https://huggingface.co/ggerganov/whisper.cpp/blob/main/ggml-small.en.bin) in the same directory as `ggml-small.en.bin`. The app can also reuse the English-only model in `~/.cache/hyperframes/whisper/models/`. When both models are available and there is no override, the app detects the language from the audio and uses the English-only model for English. Other languages use the multilingual model. A single installed model works on its own. Bananakiu Code leaves tool installation and model downloads to you.
 
 ## Build from source
 
 This is a source fork. For the packaging target used by this edition, build locally with the repository’s macOS artifact script and a `-pr.livevoice.<number>` version, for example:
 
 ```sh
-vp run dist:desktop:artifact --platform mac --target dmg --arch arm64 --build-version 0.1.13-pr.livevoice.2
+vp run dist:desktop:artifact --platform mac --target dmg --arch arm64 --build-version 0.1.13-pr.livevoice.4
 ```
 
 For upstream upgrades and local rollback, follow the [edition update guide](./docs/operations/edition-updates.md).

@@ -7,6 +7,7 @@ import {
   joinVerifiedReadAloudWavs,
 } from "./readAloudCapture";
 import {
+  isTinyReadAloudSpan,
   matchesReadAloudRecording,
   matchesReadAloudText,
   splitReadAloudRetry,
@@ -28,6 +29,19 @@ export class ReadAloudFailure extends Schema.TaggedError<ReadAloudFailure>()("Re
   ]),
 }) {}
 const isFailure = Schema.is(ReadAloudFailure);
+
+export class ReadAloudMismatch extends Schema.TaggedError<ReadAloudMismatch>()(
+  "ReadAloudMismatch",
+  {},
+) {}
+const isMismatch = Schema.is(ReadAloudMismatch);
+
+function isRenderTimeout(error: unknown): boolean {
+  return (
+    (error instanceof DOMException && error.name === "TimeoutError") ||
+    (typeof error === "object" && error !== null && "reason" in error && error.reason === "expired")
+  );
+}
 
 async function gatherIce(peer: RTCPeerConnection, signal: AbortSignal) {
   await peer.setLocalDescription(await peer.createOffer());
@@ -91,12 +105,9 @@ async function renderChunk(text: string, parent: AbortSignal): Promise<AudioBuff
         if (event.type === "turn.created" && terminal)
           throw new ReadAloudFailure({ reason: "unverified" });
         if (event.type === "turn.done" && event.turn?.role === "assistant") {
-          if (
-            terminal ||
-            typeof event.turn.transcript !== "string" ||
-            !matchesReadAloudText(text, event.turn.transcript)
-          )
+          if (terminal || typeof event.turn.transcript !== "string")
             throw new ReadAloudFailure({ reason: "unverified" });
+          if (!matchesReadAloudText(text, event.turn.transcript)) throw new ReadAloudMismatch();
           terminal = true;
           // Transcript completion precedes delivery from the receiver's audio jitter buffer.
           if (!capture) throw new ReadAloudFailure({ reason: "unverified" });
@@ -156,12 +167,11 @@ async function verifyRecording(text: string, recording: AudioBuffer, signal: Abo
   try {
     const transcript = await bridge.verifyReadAloudAudio({ requestId, wav });
     signal.throwIfAborted();
-    if (!matchesReadAloudRecording(text, transcript))
-      throw new ReadAloudFailure({ reason: "unverified" });
+    if (!matchesReadAloudRecording(text, transcript)) throw new ReadAloudMismatch();
     return clip;
   } catch (error) {
     signal.throwIfAborted();
-    if (isFailure(error)) throw error;
+    if (isFailure(error) || isMismatch(error)) throw error;
     throw new ReadAloudFailure({ reason: "verifier" });
   } finally {
     signal.removeEventListener("abort", cancel);
@@ -170,6 +180,62 @@ async function verifyRecording(text: string, recording: AudioBuffer, signal: Abo
 
 type Progress = (completed: number, total: number) => void;
 
+const MAX_SPLIT_DEPTH = 2;
+// A full two-level split visits seven spans. Retries share the same budget.
+const MAX_CHUNK_ATTEMPTS = 8;
+
+export async function renderVerifiedReadAloudChunks(
+  chunks: ReadonlyArray<string>,
+  signal: AbortSignal,
+  renderVerified: (text: string, signal: AbortSignal) => Promise<Blob>,
+  onProgress?: Progress,
+): Promise<ReadonlyArray<Blob>> {
+  const audio: Blob[] = [];
+  onProgress?.(0, chunks.length);
+  for (const [index, chunk] of chunks.entries()) {
+    let remaining = MAX_CHUNK_ATTEMPTS;
+    let timeoutRetried = false;
+    const appendPart = async (part: string, depth: number): Promise<void> => {
+      let repeated = false;
+      for (;;) {
+        signal.throwIfAborted();
+        if (remaining === 0) throw new ReadAloudMismatch();
+        remaining--;
+        try {
+          const recording = await renderVerified(part, signal);
+          signal.throwIfAborted();
+          audio.push(recording);
+          return;
+        } catch (error) {
+          signal.throwIfAborted();
+          if (remaining === 0) throw error;
+          if (isRenderTimeout(error) && !repeated && !timeoutRetried) {
+            repeated = true;
+            timeoutRetried = true;
+            continue;
+          }
+          if (!isMismatch(error)) throw error;
+          if (isTinyReadAloudSpan(part)) {
+            if (repeated) throw error;
+            repeated = true;
+            continue;
+          }
+          if (depth === MAX_SPLIT_DEPTH) throw error;
+          const pieces = splitReadAloudRetry(part);
+          if (pieces.length < 2 || remaining < pieces.length) throw error;
+          for (const piece of pieces) await appendPart(piece, depth + 1);
+          return;
+        }
+      }
+    };
+
+    await appendPart(chunk, 0);
+    onProgress?.(index + 1, chunks.length);
+  }
+  signal.throwIfAborted();
+  return audio;
+}
+
 async function renderMessage(
   text: string,
   signal: AbortSignal,
@@ -177,24 +243,12 @@ async function renderMessage(
 ): Promise<Blob> {
   if (!window.desktopBridge?.verifyReadAloudAudio)
     throw new ReadAloudFailure({ reason: "verifier" });
-  const chunks = splitReadAloudText(text);
-  const audio: Blob[] = [];
-  const appendVerified = async (part: string) => {
-    signal.throwIfAborted();
-    const recording = await verifyRecording(part, await renderChunk(part, signal), signal);
-    audio.push(recording);
-  };
-  onProgress?.(0, chunks.length);
-  for (const [index, chunk] of chunks.entries()) {
-    try {
-      await appendVerified(chunk);
-    } catch (error) {
-      if (!isFailure(error) || error.reason !== "unverified") throw error;
-      for (const part of splitReadAloudRetry(chunk)) await appendVerified(part);
-    }
-    onProgress?.(index + 1, chunks.length);
-  }
-  signal.throwIfAborted();
+  const audio = await renderVerifiedReadAloudChunks(
+    splitReadAloudText(text),
+    signal,
+    async (part, signal) => verifyRecording(part, await renderChunk(part, signal), signal),
+    onProgress,
+  );
   return joinVerifiedReadAloudWavs(audio);
 }
 
@@ -210,8 +264,8 @@ export async function renderReadAloud(
   } catch (error) {
     signal.throwIfAborted();
     if (isFailure(error)) throw error;
-    if (error instanceof DOMException && error.name === "TimeoutError")
-      throw new ReadAloudFailure({ reason: "timeout" });
+    if (isRenderTimeout(error)) throw new ReadAloudFailure({ reason: "timeout" });
+    if (isMismatch(error)) throw new ReadAloudFailure({ reason: "unverified" });
     if (typeof error === "object" && error !== null && "reason" in error) {
       switch (error.reason) {
         case "busy":
@@ -221,8 +275,6 @@ export async function renderReadAloud(
           throw new ReadAloudFailure({ reason: error.reason });
         case "unsafe_route":
           throw new ReadAloudFailure({ reason: "unavailable_guard" });
-        case "expired":
-          throw new ReadAloudFailure({ reason: "timeout" });
       }
     }
     if (

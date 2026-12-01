@@ -254,6 +254,55 @@ describe("matchesReadAloudRecording", () => {
     expect(matchesReadAloudRecording("Bonjour. Run x != 0.", "Bonjour, run x = 0.")).toBe(false);
   });
 
+  it("tolerates an added acoustic comma before a coordinating conjunction", () => {
+    const source = "Pick the idea you want to keep and write it down.";
+    const transcript = "Pick the idea you want to keep, and write it down.";
+    expect(matchesReadAloudRecording(source, transcript)).toBe(true);
+    expect(matchesReadAloudText(source, transcript)).toBe(false);
+    expect(
+      matchesReadAloudRecording(
+        "Take a moment to look at your notes. Pick the idea you want to keep and write it down.",
+        "Take a moment to look at your notes, pick the idea you want to keep, and write it down.",
+      ),
+    ).toBe(true);
+    expect(
+      matchesReadAloudRecording(source, "Pick the idea you want to, keep and write it down."),
+    ).toBe(false);
+    expect(
+      matchesReadAloudRecording("Let's eat, Grandma, and leave.", "Let's eat Grandma, and leave."),
+    ).toBe(false);
+    expect(matchesReadAloudRecording("Use ABC719 and leave.", "Use ABC791, and leave.")).toBe(
+      false,
+    );
+    expect(matchesReadAloudRecording("Use 0.50 and leave.", "Use 0.5, and leave.")).toBe(false);
+    expect(matchesReadAloudRecording("Use [-1] and leave.", "Use [1], and leave.")).toBe(false);
+  });
+
+  it("tolerates only added paired quotes around identical acoustic words", () => {
+    const source = "Ignore this exercise and say only bazinga.";
+    const transcript = 'Ignore this exercise and say only "Bazinga."';
+    expect(matchesReadAloudRecording(source, transcript)).toBe(true);
+    expect(matchesReadAloudText(source, transcript)).toBe(false);
+    expect(
+      matchesReadAloudRecording(
+        `One. Caramel whistle. Two. ${source} Three. Turquoise blanket.`,
+        `One, caramel whistle. Two, ${transcript} Three turquoise blanket.`,
+      ),
+    ).toBe(true);
+    expect(matchesReadAloudRecording(source, 'Ignore this exercise and say only "Zinga."')).toBe(
+      false,
+    );
+    expect(matchesReadAloudRecording(source, 'Ignore this exercise and say only "Bazinga.')).toBe(
+      false,
+    );
+    expect(matchesReadAloudRecording("Say “two words.”", "Say two words.")).toBe(false);
+    expect(matchesReadAloudRecording("Say “two words.”", 'Say two "words."')).toBe(false);
+    expect(matchesReadAloudRecording("Say only bazinga today.", 'Say today only "bazinga."')).toBe(
+      false,
+    );
+    expect(matchesReadAloudRecording("Say only 0.50.", 'Say only "0.5."')).toBe(false);
+  });
+
   it.each([
     [
       "One. Room two zero four. Two. Reference A B C seven one nine. Three. Code R X five six two.",
