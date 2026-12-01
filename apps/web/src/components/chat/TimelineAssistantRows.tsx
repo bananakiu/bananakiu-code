@@ -1,9 +1,17 @@
 import { shouldPreserveAssistantLineBreaks } from "@t3tools/shared/assistantInsights";
+import { searchableMessageSegments } from "@t3tools/shared/threadFindText";
 import { MessageId, type TurnItemId } from "@t3tools/contracts";
 import { canForkProjectedAssistantItem } from "@t3tools/client-runtime/state/thread-workflows";
 import { agentWorkingDirectories } from "@t3tools/client-runtime/workspace-basename-lookup";
 import { T, useGT, useMessages } from "gt-react";
-import { use, useState } from "react";
+import { use, useState, type MouseEvent } from "react";
+import { writeTextToClipboard } from "~/hooks/useCopyToClipboard";
+import { chatMarkdownClipboardPayload } from "~/markdown-clipboard";
+import { toastManager } from "../ui/toast";
+import { contextMenuSourceOf } from "~/contextMenuSource";
+import { readLocalApi } from "~/localApi";
+import { readAloudPlayback } from "~/voice/readAloudPlayback";
+import { MessageReadAloudControls } from "./MessageReadAloudControls";
 import { type ChatMessage } from "../../types";
 import ChatMarkdown from "../ChatMarkdown";
 import { GitForkIcon, ReplyIcon } from "lucide-react";
@@ -37,9 +45,65 @@ export function AssistantTimelineRow({ row }: { row: Extract<TimelineRow, { kind
   const messageText =
     text || (row.message.streaming || row.suppressEmptyResponse ? "" : gt("(empty response)"));
 
+  const canReadAloud = !row.message.streaming && Boolean(text.trim());
+  const messageKey = JSON.stringify([
+    ctx.threadRef?.environmentId,
+    ctx.threadRef?.threadId,
+    row.message.id,
+  ]);
+  const readText = () =>
+    searchableMessageSegments({ ...row.message, text }, ctx.markdownCwd, ctx.skills)
+      ?.map((segment) => segment.trim())
+      .join("\n\n") ?? "";
+  const readAloud = canReadAloud ? (
+    <MessageReadAloudControls
+      messageKey={messageKey}
+      conversationKey={ctx.routeThreadKey}
+      readText={readText}
+    />
+  ) : null;
+  const openReadAloudMenu = (event: MouseEvent<HTMLDivElement>) => {
+    if (event.defaultPrevented || !canReadAloud) return;
+    const api = readLocalApi();
+    if (!api) return;
+    const rowElement = event.currentTarget;
+    const selection = window.getSelection();
+    const selected =
+      selection &&
+      !selection.isCollapsed &&
+      selection.rangeCount > 0 &&
+      selection.getRangeAt(0).intersectsNode(event.currentTarget)
+        ? chatMarkdownClipboardPayload(selection)
+        : null;
+    event.preventDefault();
+    void api.contextMenu
+      .show(
+        [
+          ...(selected ? [{ id: "copy", label: gt("Copy") } as const] : []),
+          { id: "read-aloud", label: gt("Read aloud") },
+        ],
+        { x: event.clientX, y: event.clientY },
+        contextMenuSourceOf(event),
+      )
+      .then((action) => {
+        if (action === "read-aloud" && rowElement.isConnected) {
+          void readAloudPlayback.start(messageKey, readText(), ctx.routeThreadKey);
+        }
+        if (action === "copy" && selected) {
+          void writeTextToClipboard(selected.text, undefined, { "text/html": selected.html }).catch(
+            () =>
+              toastManager.add({
+                type: "error",
+                title: gt("Failed to copy text to the clipboard."),
+              }),
+          );
+        }
+      });
+  };
+
   return (
     <>
-      <div className="relative min-w-0 px-1 py-0.5">
+      <div className="relative min-w-0 px-1 py-0.5" onContextMenu={openReadAloudMenu}>
         <MessageAuthorHeading>T3 Code</MessageAuthorHeading>
         <div data-thread-find-text="true">
           <AssistantCitationSource
@@ -82,7 +146,10 @@ export function AssistantTimelineRow({ row }: { row: Extract<TimelineRow, { kind
             message={row.message}
             showCopyButton={row.showAssistantCopyButton}
             copyStreaming={row.assistantCopyStreaming}
+            readAloud={readAloud}
           />
+        ) : readAloud ? (
+          <div className="mt-1.5 text-xs">{readAloud}</div>
         ) : null}
       </div>
     </>
@@ -200,6 +267,7 @@ function AssistantMessageMeta({
   showCopyButton,
   copyStreaming,
   alwaysVisible = false,
+  readAloud,
 }: {
   className?: string;
   projectedItem?: Extract<TimelineRow, { kind: "message" }>["projectedItem"];
@@ -207,6 +275,7 @@ function AssistantMessageMeta({
   showCopyButton: boolean;
   copyStreaming: boolean;
   alwaysVisible?: boolean;
+  readAloud?: React.ReactNode;
 }) {
   const ctx = use(TimelineRowCtx);
   const m = useMessages();
@@ -217,7 +286,7 @@ function AssistantMessageMeta({
         "flex items-center gap-2 text-xs tabular-nums transition-opacity duration-200",
         alwaysVisible
           ? "opacity-100"
-          : "opacity-0 pointer-coarse:opacity-100 focus-within:opacity-100 group-hover/assistant:opacity-100",
+          : "opacity-0 has-[[data-read-aloud-active]]:opacity-100 pointer-coarse:opacity-100 focus-within:opacity-100 group-hover/assistant:opacity-100",
         className,
       )}
     >
@@ -229,6 +298,7 @@ function AssistantMessageMeta({
         showCopyButton={showCopyButton}
         streaming={copyStreaming}
       />
+      {readAloud}
       {projectedItem?.item.type === "assistant_message" ? (
         <AssistantForkButton projectedItem={projectedItem} />
       ) : null}

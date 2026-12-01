@@ -33,7 +33,11 @@ import * as Layer from "effect/Layer";
 import { Atom, AtomRegistry, AsyncResult } from "effect/reactivity";
 import { EnvironmentRegistry } from "../connection/registry.ts";
 import { createCommandPermissions } from "./commandPermissions.ts";
-import { createEnvironmentRpcCommand, runAtomCommand } from "./runtime.ts";
+import {
+  createEnvironmentRpcCommand,
+  runAtomCommand,
+  runEnvironmentRpcStreamCommand,
+} from "./runtime.ts";
 import { AVAILABLE_CONNECTION_STATE, BearerConnectionTarget } from "../connection/model.ts";
 import { createPeerLinkEnvironmentAtoms } from "./peerLinks.ts";
 
@@ -631,4 +635,60 @@ it.effect("rejects protected unary and streamed RPCs outside a guarded command",
     expect(streamed._tag).toBe("EnvironmentAuthorizationError");
     expect(writes).toBe(0);
   }),
+);
+
+it.effect(
+  "authorizes read-aloud playback on the selected environment before opening its stream",
+  () =>
+    Effect.gen(function* () {
+      const registry = yield* setup;
+      let opens = 0;
+      const session = {
+        client: {
+          [WS_METHODS.providerVoicePlaybackStart]: () => {
+            opens++;
+            return Stream.make({
+              type: "answer" as const,
+              playbackId: "test",
+              answerSdp: "answer",
+            });
+          },
+        },
+      } as unknown as RpcSession;
+      const supervisor = {
+        target: { environmentId: env, label: "target" },
+        session: yield* SubscriptionRef.make(Option.some(session)),
+      } as unknown as EnvironmentSupervisor["Service"];
+      const streamRuntime = Atom.runtime(
+        Layer.succeed(EnvironmentRegistry, {
+          runStream: (id, stream) => {
+            expect(id).toBe(env);
+            return Stream.provideService(stream, EnvironmentSupervisor, supervisor);
+          },
+        } as EnvironmentRegistry["Service"]),
+      );
+      const answers: string[] = [];
+      const playback = runEnvironmentRpcStreamCommand(
+        registry,
+        streamRuntime,
+        {
+          environmentId: env,
+          tag: WS_METHODS.providerVoicePlaybackStart,
+          input: { offerSdp: "offer", text: "Synthetic fixture." },
+        },
+        (event) =>
+          Effect.sync(() => {
+            if (event.type === "answer") answers.push(event.answerSdp);
+          }),
+      );
+      registry.set(sessions(env), AsyncResult.success(grant(false)));
+      const denied = yield* playback.pipe(Effect.flip);
+      expect(denied._tag).toBe("EnvironmentAuthorizationError");
+      expect(opens).toBe(0);
+
+      registry.set(sessions(env), AsyncResult.success(grant(true)));
+      yield* playback;
+      expect(opens).toBe(1);
+      expect(answers).toEqual(["answer"]);
+    }),
 );

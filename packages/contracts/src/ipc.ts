@@ -1248,6 +1248,8 @@ export interface DesktopBridge {
   };
   preview: DesktopPreviewBridge;
   /** On-device dictation through macOS 26 SpeechAnalyzer; absent in older desktop builds. */
+  verifyReadAloudAudio?: (input: { wav: Uint8Array; requestId?: string }) => Promise<string>;
+  cancelReadAloudAudioVerification?: (requestId: string) => Promise<void>;
   appleSpeech?: {
     supportedLocales: () => Promise<readonly string[]>;
     prepare: (locale: string) => Promise<DesktopAppleSpeechResult>;

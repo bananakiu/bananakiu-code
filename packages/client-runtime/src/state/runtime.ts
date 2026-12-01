@@ -2,6 +2,7 @@ import { msg } from "gt-i18n";
 import { translatableMessage } from "../errors/translatable.ts";
 import type { QueryPersistence } from "./queryPersistence.ts";
 import { createCommandPermissions } from "./commandPermissions.ts";
+export { createCommandPermissions };
 import { followStreamInEnvironment } from "./environmentStreams.ts";
 import { reuseUnchanged } from "./serverConfigProjection.ts";
 export { runStreamInEnvironment, followStreamInEnvironment } from "./environmentStreams.ts";
@@ -31,11 +32,13 @@ import {
   type EnvironmentRpcStreamFailure,
   type EnvironmentRpcStreamValue,
   type EnvironmentSubscriptionRpcTag,
+  type EnvironmentStreamCommandRpcTag,
   type EnvironmentUnaryRpcTag,
   EnvironmentRpcUnavailableError,
   request,
   requestGuarded,
   RpcPermissionGuard,
+  runStreamGuarded,
   subscribe,
 } from "../rpc/client.ts";
 import * as EnvironmentSupervisor from "../connection/supervisor.ts";
@@ -474,6 +477,30 @@ export const provideAtomRuntime =
         Effect.flatMap((context) => Effect.provide(effect, context)),
       ),
     );
+
+export function runEnvironmentRpcStreamCommand<R, ER, TTag extends EnvironmentStreamCommandRpcTag>(
+  registry: AtomRegistry.AtomRegistry,
+  runtime: Atom.AtomRuntime<EnvironmentRegistry.EnvironmentRegistry | R, ER>,
+  target: {
+    readonly environmentId: EnvironmentIdType;
+    readonly tag: TTag;
+    readonly input: EnvironmentRpcInput<TTag>;
+  },
+  onEvent: (event: EnvironmentRpcStreamValue<TTag>) => Effect.Effect<void>,
+) {
+  return EnvironmentRegistry.EnvironmentRegistry.pipe(
+    Effect.flatMap((environments) =>
+      environments
+        .runStream(target.environmentId, runStreamGuarded(target.tag, target.input))
+        .pipe(Stream.runForEach(onEvent)),
+    ),
+    Effect.provideService(RpcPermissionGuard, {
+      authorize: (id, method, payload) =>
+        createCommandPermissions(runtime, method).authorize(registry, id, payload),
+    }),
+    provideAtomRuntime(registry, runtime),
+  );
+}
 
 export function createRuntimeCommand<R, ER, W, A, E>(
   runtime: Atom.AtomRuntime<R, ER>,

@@ -1,3 +1,4 @@
+import { readAloudPlayback } from "~/voice/readAloudPlayback";
 import { T, useGT, useMessages, Var } from "gt-react";
 import type { SideThreadOpenIntent } from "@t3tools/client-runtime/side-thread";
 import type { ThreadRunSummary } from "@t3tools/client-runtime/state/models";
@@ -445,6 +446,8 @@ const ConversationTimeline = memo(function ConversationTimeline({
   const gt = useGT();
   const canvas = useChatCanvas();
   const contentInsetEndAdjustment = resolveTimelineEndInset(composerInsetEnd, canvas);
+  // oxlint-disable-next-line t3code/no-unreasoned-state-sync -- The timeline owns playback for the conversation, independently of its virtualized rows.
+  useEffect(() => () => readAloudPlayback.leave(routeThreadKey), [routeThreadKey]);
   const listIdentityKey = displayThreadKey ?? routeThreadKey;
   // Snapshot restore positions on identity changes; ongoing scroll writes must not move them.
   // Find open at the opening is part of the snapshot: opening find later

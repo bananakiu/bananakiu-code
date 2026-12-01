@@ -13059,5 +13059,22 @@
   "c9a9346c1449fce2": "Slå på ljudet",
   "0baa7edf09a46e30": "Stäng av ljudet",
   "5907f334f138e7af": "Stoppa röstsamtalet",
-  "326dd639b2afc02f": "Starta ett röstsamtal"
+  "326dd639b2afc02f": "Starta ett röstsamtal",
+  "9afe5c1c2a7e94d6": "Läs upp igen",
+  "0eceb5780908eb6c": "Läs upp",
+  "2193191f577e95b7": "Stoppa uppläsning",
+  "c81707fb08e7a71a": "Ändra uppspelningshastighet",
+  "5eb6da74d7acab7c": "Förbereder ljud…",
+  "fea71b1561c13265": "Det gick inte att starta uppspelningen. Försök att spela upp igen.",
+  "9f07f4f2d7eaf55f": "Logga in i Codex med ChatGPT på uppspelningsvärden och försök igen.",
+  "f69527682d5a7012": "Det genererade talet matchade inte meddelandet. Försök att läsa upp det igen.",
+  "a3d7bed83fd78c64": "Tidsgränsen för uppläsning överskreds. Försök igen.",
+  "2e6627421a0e5d34": "Uppläsning kräver stöd för ljud och WebRTC. Prova datorappen eller en annan webbläsare.",
+  "ccbe76fd90935188": "Använd datorappen med talverifiering offline för att läsa upp meddelanden.",
+  "ca07a92fe3459867": "Uppläsning är inte tillgänglig på den här värden.",
+  "48321c280ee1e3dc": "Den här versionen kräver Codex CLI 0.172.0 för uppläsning.",
+  "f17e7a710db72c7f": "Uppläsningen kunde inte isolera uppspelningen från kodverktygen.",
+  "a57587db7d892bf7": "En annan uppläsning pågår. Stoppa den eller vänta tills den är klar.",
+  "072005496e0f785c": "Tillåt hantering av uppgifter på uppspelningsvärden för att använda uppläsning.",
+  "6f476215261de734": "Förbereder ljud… {completed} av {total} delar verifierade"
 }

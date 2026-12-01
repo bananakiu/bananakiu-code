@@ -105,6 +105,45 @@ export const ProviderVoiceSessionInput = Schema.Struct({
 });
 export type ProviderVoiceSessionInput = typeof ProviderVoiceSessionInput.Type;
 
+export const ProviderVoicePlaybackInput = Schema.Struct({
+  offerSdp: Schema.String.check(Schema.isNonEmpty(), Schema.isMaxLength(VOICE_SDP_MAX_CHARS)),
+  text: Schema.String.check(Schema.isNonEmpty(), Schema.isMaxLength(1_200)),
+});
+export type ProviderVoicePlaybackInput = typeof ProviderVoicePlaybackInput.Type;
+
+export const ProviderVoicePlaybackEvent = Schema.Union([
+  Schema.Struct({
+    type: Schema.Literal("answer"),
+    playbackId: Schema.String,
+    answerSdp: Schema.String,
+  }),
+  Schema.Struct({ type: Schema.Literal("transcript"), text: Schema.String }),
+  Schema.Struct({ type: Schema.Literal("closed") }),
+]);
+export type ProviderVoicePlaybackEvent = typeof ProviderVoicePlaybackEvent.Type;
+
+export const CODEX_VOICE_PLAYBACK_VERSION = "0.172.0";
+export const ProviderVoicePlaybackFailure = Schema.Literals([
+  "invalid_input",
+  "busy",
+  "unsupported_cli",
+  "account",
+  "unavailable_guard",
+  "unsafe_route",
+  "provider",
+  "expired",
+]);
+export type ProviderVoicePlaybackFailure = typeof ProviderVoicePlaybackFailure.Type;
+
+export class ProviderVoicePlaybackError extends Schema.TaggedError<ProviderVoicePlaybackError>()(
+  "ProviderVoicePlaybackError",
+  { reason: ProviderVoicePlaybackFailure, detail: Schema.String },
+) {
+  override get message(): string {
+    return this.detail;
+  }
+}
+
 export const ProviderVoiceTranscriptRole = Schema.Literals(["user", "assistant"]);
 export type ProviderVoiceTranscriptRole = typeof ProviderVoiceTranscriptRole.Type;
 

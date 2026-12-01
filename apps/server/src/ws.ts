@@ -26,6 +26,7 @@ import * as Ref from "effect/Ref";
 import * as Schema from "effect/Schema";
 import * as Stream from "effect/Stream";
 import { rpcInitialItems } from "./rpcInitialItems.ts";
+import { makeCodexVoicePlayback } from "./provider/CodexVoicePlayback.ts";
 import { subscribeChatGptHandoff } from "./provider/CodexChatGptHandoff.ts";
 import {
   AcpRegistryOperationError,
@@ -1485,6 +1486,7 @@ export const layerWsRpc = (
       const threadSearch = yield* ThreadSearch.ThreadSearch;
 
       const providerSessionsV2 = yield* ProviderSessionManager.ProviderSessionManagerV2;
+      const voicePlayback = yield* makeCodexVoicePlayback();
       const mcpAppRequests = yield* McpAppRequests.McpAppRequests;
       const mcpSignIn = yield* McpSignIn.McpSignIn;
       const analytics = yield* AnalyticsService.AnalyticsService;
@@ -2762,6 +2764,7 @@ export const layerWsRpc = (
                 ),
               ),
           ),
+        [WS_METHODS.providerVoicePlaybackStart]: voicePlayback.run,
         [WS_METHODS.providerVoiceSession]: (input) =>
           providerSessionsV2.startVoiceSession(input, voiceRuntimePolicy.resolve),
         [WS_METHODS.serverUpdateProvider]: (input) =>

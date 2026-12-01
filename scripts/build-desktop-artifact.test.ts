@@ -52,6 +52,7 @@ import {
   LinuxPackagedAppMissingError,
   MacPackagedAppMissingError,
   stageBrowserSecret,
+  stageAppleSpeech,
   validateLinuxPackagedPayload,
   validateMacPackagedPayload,
   validateWindowsPackagedPayload,
@@ -551,7 +552,10 @@ it.layer(NodeServices.layer)("build-desktop-artifact", (it) => {
       assert.isNull(preview.publish);
       assert.isNull(previewChannel.publish);
       assert.isNull(localVoice.publish);
-      assert.equal(localVoice.productName, "Bananakiu Code");
+      assert.equal(localVoice.productName, "T3 Live Voice");
+      assert.deepPropertyVal(localVoice.mac, "executableName", "Bananakiu Code");
+      assert.nestedPropertyVal(localVoice.mac, "extendInfo.CFBundleDisplayName", "Bananakiu Code");
+      assert.notNestedProperty(localVoice.mac, "extendInfo.CFBundleName");
       assert.equal(localVoice.appId, "com.t3tools.t3code.live-voice.local");
       assert.deepPropertyVal(localVoice.mac, "protocols", [
         { name: "Bananakiu Code", schemes: ["t3livevoice"] },
@@ -1236,6 +1240,69 @@ it.layer(NodeServices.layer)("build-desktop-artifact", (it) => {
           Layer.succeed(HostProcess.Platform, "win32"),
           Layer.succeed(HostProcess.Architecture, "x64"),
         ),
+      ),
+    );
+  });
+
+  it.effect("stages only a current Apple Speech cache for the requested architecture", () => {
+    let architecture = "arm64";
+    const spawner = ChildProcessSpawner.make((command) => {
+      assert.isTrue(ChildProcess.isStandardCommand(command));
+      if (ChildProcess.isStandardCommand(command)) {
+        assert.equal(command.command, "/usr/bin/lipo");
+        assert.equal(command.args[0], "-archs");
+      }
+      return Effect.succeed(mockProcess(0, architecture));
+    });
+    return Effect.gen(function* () {
+      const fs = yield* FileSystem.FileSystem;
+      const path = yield* Path.Path;
+      const root = yield* fs.makeTempDirectoryScoped({ prefix: "t3-apple-speech-cache-" });
+      const resources = path.join(root, "resources");
+      const helper = path.join(root, "native/apple-speech/build/arm64/t3-apple-speech");
+      const source = path.join(root, "native/apple-speech/AppleSpeech.swift");
+      const stage = stageAppleSpeech({
+        repoRoot: root,
+        stageResourcesDir: resources,
+        platform: "mac",
+        arch: "arm64",
+        verbose: false,
+      });
+      const rejectWith = (reason: string) =>
+        stage.pipe(
+          Effect.flip,
+          Effect.tap((error) => Effect.sync(() => assert.propertyVal(error, "reason", reason))),
+        );
+      yield* rejectWith("missing");
+      yield* fs.makeDirectory(path.dirname(helper), { recursive: true });
+      yield* fs.writeFileString(helper, "cached helper");
+      yield* fs.utimes(helper, 200, 200);
+      yield* rejectWith("stale");
+      for (const file of [
+        source,
+        path.join(root, "native/apple-speech/AppleSpeechEngine.swift"),
+        path.join(root, "apps/desktop/scripts/build-apple-speech.mjs"),
+      ]) {
+        yield* fs.makeDirectory(path.dirname(file), { recursive: true });
+        yield* fs.writeFileString(file, "source");
+        yield* fs.utimes(file, 100, 100);
+      }
+      yield* fs.utimes(source, 300, 300);
+      yield* rejectWith("stale");
+      yield* fs.utimes(source, 100, 100);
+
+      architecture = "x86_64";
+      yield* rejectWith("architecture");
+      architecture = "arm64";
+      yield* stage;
+      const result = yield* fs.readFileString(path.join(resources, "apple-speech/t3-apple-speech"));
+      assert.equal(result, "cached helper");
+    }).pipe(
+      Effect.scoped,
+      Effect.provideService(ChildProcessSpawner.ChildProcessSpawner, spawner),
+      Effect.provideService(
+        ConfigProvider.ConfigProvider,
+        ConfigProvider.fromEnv({ env: { T3CODE_DESKTOP_REUSE_APPLE_SPEECH: "true" } }),
       ),
     );
   });

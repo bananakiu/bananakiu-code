@@ -483,6 +483,19 @@ export class ResourceMonitorBuildOutputMissingError extends Schema.TaggedError<R
   }
 }
 
+export class CachedAppleSpeechHelperError extends Schema.TaggedError<CachedAppleSpeechHelperError>()(
+  "CachedAppleSpeechHelperError",
+  {
+    binaryPath: Schema.String,
+    reason: Schema.Literals(["missing", "stale", "architecture"]),
+    arch: BuildArch,
+  },
+) {
+  override get message(): string {
+    return `Cannot reuse the cached Apple Speech helper for ${this.arch} (${this.reason}): ${this.binaryPath}. Build the helper with Xcode 26 or unset T3CODE_DESKTOP_REUSE_APPLE_SPEECH.`;
+  }
+}
+
 const desktopIconPlatformNames = {
   mac: "macOS",
   linux: "Linux",
@@ -2491,18 +2504,57 @@ export const stageAppleSpeech = Effect.fn("stageAppleSpeech")(function* (input: 
 }) {
   if (input.platform !== "mac") return;
   const path = yield* Path.Path;
-  yield* runCommand(
-    ChildProcess.make(
-      "node",
+  const destination = path.join(input.stageResourcesDir, "apple-speech", "t3-apple-speech");
+  const buildScript = path.join(input.repoRoot, "apps/desktop/scripts/build-apple-speech.mjs");
+  const reuse = yield* Config.Boolean("T3CODE_DESKTOP_REUSE_APPLE_SPEECH").pipe(
+    Config.withDefault(false),
+  );
+  if (reuse) {
+    const fs = yield* FileSystem.FileSystem;
+    const root = path.join(input.repoRoot, "native/apple-speech");
+    const binaryPath = path.join(root, "build", input.arch, "t3-apple-speech");
+    const error = (reason: CachedAppleSpeechHelperError["reason"]) =>
+      new CachedAppleSpeechHelperError({ binaryPath, reason, arch: input.arch });
+    const mtime = (filename: string) =>
+      fs.stat(filename).pipe(
+        Effect.map((info) =>
+          info.type === "File"
+            ? Option.map(info.mtime, (modified) => modified.getTime())
+            : Option.none(),
+        ),
+        Effect.orElseSucceed(Option.none),
+      );
+    const built = yield* mtime(binaryPath);
+    if (Option.isNone(built)) return yield* error("missing");
+    const sources = yield* Effect.forEach(
       [
-        path.join(input.repoRoot, "apps/desktop/scripts/build-apple-speech.mjs"),
-        "--arch",
-        input.arch,
-        "--output",
-        path.join(input.stageResourcesDir, "apple-speech", "t3-apple-speech"),
+        buildScript,
+        path.join(root, "AppleSpeech.swift"),
+        path.join(root, "AppleSpeechEngine.swift"),
       ],
-      { cwd: input.repoRoot },
-    ),
+      mtime,
+    );
+    if (sources.some((source) => Option.isNone(source) || source.value > built.value)) {
+      return yield* error("stale");
+    }
+
+    const probe = yield* spawnAndCollectOutput(
+      ChildProcess.make("/usr/bin/lipo", ["-archs", binaryPath]),
+    ).pipe(Effect.mapError(() => error("architecture")));
+    const expected = { arm64: "arm64", x64: "x86_64", universal: "arm64 x86_64" }[input.arch];
+    if (probe.exitCode !== 0 || probe.stdout.trim().split(/\s+/).sort().join(" ") !== expected) {
+      return yield* error("architecture");
+    }
+    yield* fs.makeDirectory(path.dirname(destination), { recursive: true });
+    yield* fs.copyFile(binaryPath, destination);
+    yield* fs.chmod(destination, 0o755);
+    yield* Effect.log(`[desktop-artifact] Reusing cached Apple Speech helper (${input.arch}).`);
+    return;
+  }
+  yield* runCommand(
+    ChildProcess.make("node", [buildScript, "--arch", input.arch, "--output", destination], {
+      cwd: input.repoRoot,
+    }),
     { label: "build macOS Apple Speech helper", verbose: input.verbose },
   );
 });
@@ -2834,7 +2886,8 @@ export const createBuildConfig = Effect.fn("createBuildConfig")(function* (
   const buildConfig: Record<string, unknown> = {
     afterPack: (yield* Path.Path).join(yield* RepoRoot, "scripts/prepare-server-compile-cache.cjs"),
     appId: localVoiceBuild ? LOCAL_VOICE_APP_ID : DESKTOP_APP_ID,
-    productName,
+    // Electron uses CFBundleName for both helper discovery and the macOS Safe Storage service.
+    productName: localVoiceBuild ? LOCAL_VOICE_LEGACY_NAME : productName,
     artifactName: localVoiceBuild
       ? "Bananakiu-Code-${version}-${arch}.${ext}"
       : "T3-Code-${version}-${arch}.${ext}",
@@ -2895,10 +2948,9 @@ export const createBuildConfig = Effect.fn("createBuildConfig")(function* (
       target: target === "dmg" ? [target, "zip"] : [target],
       icon: "icon.icns",
       category: "public.app-category.developer-tools",
+      ...(localVoiceBuild ? { executableName: productName } : {}),
       extendInfo: {
-        ...(localVoiceBuild
-          ? { CFBundleDisplayName: productName, CFBundleName: LOCAL_VOICE_LEGACY_NAME }
-          : {}),
+        ...(localVoiceBuild ? { CFBundleDisplayName: productName } : {}),
         // macOS 26 offers Messages/Mail codes in every text field unless opted out.
         NSAutoFillRequiresTextContentTypeForOneTimeCodeOnMac: true,
         NSLocalNetworkUsageDescription: `${permissionAppName} connects to devices on your local network for remote environments and commands run by terminals and coding agents.`,

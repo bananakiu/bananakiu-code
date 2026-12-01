@@ -13052,5 +13052,22 @@
   "c9a9346c1449fce2": "Ativar som",
   "0baa7edf09a46e30": "Silenciar",
   "5907f334f138e7af": "Parar a conversa por voz",
-  "326dd639b2afc02f": "Iniciar uma conversa por voz"
+  "326dd639b2afc02f": "Iniciar uma conversa por voz",
+  "9afe5c1c2a7e94d6": "Repetir leitura em voz alta",
+  "0eceb5780908eb6c": "Ler em voz alta",
+  "2193191f577e95b7": "Parar leitura em voz alta",
+  "c81707fb08e7a71a": "Alterar velocidade de reprodução",
+  "5eb6da74d7acab7c": "Preparando áudio…",
+  "fea71b1561c13265": "Não foi possível iniciar a reprodução. Tente reproduzir novamente.",
+  "9f07f4f2d7eaf55f": "Entre no Codex com o ChatGPT no host de reprodução e tente novamente.",
+  "f69527682d5a7012": "O áudio gerado não corresponde à mensagem. Tente ler novamente.",
+  "a3d7bed83fd78c64": "O tempo limite da leitura em voz alta foi excedido. Tente novamente.",
+  "2e6627421a0e5d34": "A leitura em voz alta requer suporte a áudio e WebRTC. Tente usar o app para desktop ou outro navegador.",
+  "ccbe76fd90935188": "Use o aplicativo de desktop com seu verificador de voz offline para ler as mensagens em voz alta.",
+  "ca07a92fe3459867": "A leitura em voz alta está indisponível neste host.",
+  "48321c280ee1e3dc": "Esta versão requer o Codex CLI 0.172.0 para a leitura em voz alta.",
+  "f17e7a710db72c7f": "A leitura em voz alta não conseguiu isolar a reprodução das ferramentas de programação.",
+  "a57587db7d892bf7": "Já há uma leitura em voz alta em andamento. Pare ou aguarde o término.",
+  "072005496e0f785c": "Permita a operação de tarefas no host de reprodução para usar a leitura em voz alta.",
+  "6f476215261de734": "Preparando áudio… {completed} de {total} partes verificadas"
 }

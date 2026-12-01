@@ -13052,5 +13052,22 @@
   "c9a9346c1449fce2": "Stummschaltung aufheben",
   "0baa7edf09a46e30": "Stummschalten",
   "5907f334f138e7af": "Die Sprachunterhaltung beenden",
-  "326dd639b2afc02f": "Eine Sprachunterhaltung starten"
+  "326dd639b2afc02f": "Eine Sprachunterhaltung starten",
+  "9afe5c1c2a7e94d6": "Vorlesen wiederholen",
+  "0eceb5780908eb6c": "Vorlesen",
+  "2193191f577e95b7": "Vorlesen stoppen",
+  "c81707fb08e7a71a": "Wiedergabegeschwindigkeit ändern",
+  "5eb6da74d7acab7c": "Audio wird vorbereitet…",
+  "fea71b1561c13265": "Die Wiedergabe konnte nicht gestartet werden. Versuche es erneut.",
+  "9f07f4f2d7eaf55f": "Melde dich auf dem Wiedergabe-Host mit ChatGPT bei Codex an und versuche es erneut.",
+  "f69527682d5a7012": "Die erzeugte Sprache stimmte nicht mit der Nachricht überein. Versuche, sie erneut vorlesen zu lassen.",
+  "a3d7bed83fd78c64": "Zeitüberschreitung beim Vorlesen. Versuche es erneut.",
+  "2e6627421a0e5d34": "Zum Vorlesen werden Audio- und WebRTC-Unterstützung benötigt. Verwende die Desktop-App oder einen anderen Browser.",
+  "ccbe76fd90935188": "Verwende zum Vorlesen die Desktop-App mit ihrer Offline-Sprachprüfung.",
+  "ca07a92fe3459867": "Vorlesen ist auf diesem Host nicht verfügbar.",
+  "48321c280ee1e3dc": "Diese Version benötigt Codex CLI 0.172.0 zum Vorlesen.",
+  "f17e7a710db72c7f": "Vorlesen konnte die Wiedergabe nicht von den Coding-Tools trennen.",
+  "a57587db7d892bf7": "Eine Vorlesewiedergabe läuft bereits. Stoppe sie oder warte, bis sie beendet ist.",
+  "072005496e0f785c": "Erlaube auf dem Wiedergabe-Host die Ausführung von Aufgaben, um Vorlesen zu verwenden.",
+  "6f476215261de734": "Audio wird vorbereitet… {completed} von {total} Teilen überprüft"
 }

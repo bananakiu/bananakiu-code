@@ -13061,5 +13061,22 @@
   "c9a9346c1449fce2": "Unmute",
   "0baa7edf09a46e30": "Mute",
   "5907f334f138e7af": "Stop the voice conversation",
-  "326dd639b2afc02f": "Start a voice conversation"
+  "326dd639b2afc02f": "Start a voice conversation",
+  "9afe5c1c2a7e94d6": "Replay read aloud",
+  "0eceb5780908eb6c": "Read aloud",
+  "2193191f577e95b7": "Stop read aloud",
+  "c81707fb08e7a71a": "Change playback speed",
+  "5eb6da74d7acab7c": "Preparing audio…",
+  "fea71b1561c13265": "Audio playback could not start. Try replaying it.",
+  "9f07f4f2d7eaf55f": "Sign in to Codex with ChatGPT on the playback host, then try again.",
+  "f69527682d5a7012": "The generated speech did not match the message. Try reading it again.",
+  "a3d7bed83fd78c64": "Read aloud timed out. Try again.",
+  "2e6627421a0e5d34": "Read aloud needs audio and WebRTC support. Try the desktop app or another browser.",
+  "ccbe76fd90935188": "Use the desktop app with its offline speech verifier to read messages aloud.",
+  "ca07a92fe3459867": "Read aloud is unavailable on this host.",
+  "48321c280ee1e3dc": "This build requires Codex CLI 0.172.0 for Read Aloud.",
+  "f17e7a710db72c7f": "Read Aloud could not isolate playback from coding tools.",
+  "a57587db7d892bf7": "Another Read Aloud playback is in progress. Stop it or wait for it to finish.",
+  "072005496e0f785c": "Allow Operate tasks on the playback host to use Read Aloud.",
+  "6f476215261de734": "Preparing audio… {completed} of {total} parts verified"
 }

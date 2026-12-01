@@ -63,6 +63,7 @@ import {
   COMPOSER_CONTEXT_CLIPBOARD_MIME,
   decodeComposerContextFragment,
 } from "@t3tools/shared/composerContextClipboard";
+import { readAloudPlayback } from "~/voice/readAloudPlayback";
 import { collectComposerContextReferences } from "@t3tools/shared/composerContextReferences";
 
 const environmentQuery = vi.hoisted(() => ({
@@ -1800,6 +1801,67 @@ describe("MessagesTimeline agent messages", () => {
     expect(range.getBoundingClientRect().bottom).toBeLessThanOrEqual(
       body.getBoundingClientRect().bottom,
     );
+  });
+});
+
+describe("MessagesTimeline read aloud", () => {
+  it("opens read aloud from both the assistant footer and its context menu", async () => {
+    const text = "Use **version 12** in `script.js`. See [the guide](https://example.com/guide).";
+    const visible = "Use version 12 in script.js. See the guide.";
+    using start = vi.spyOn(readAloudPlayback, "start").mockResolvedValue(undefined);
+    await using screen = await renderTimeline([
+      message("User text", { role: "user" }, "user"),
+      message(text, { role: "assistant" }, "assistant"),
+    ]);
+    expect(screen.buttons("Read aloud")).toHaveLength(1);
+    await click(screen.button("Read aloud"));
+    expect(start).toHaveBeenLastCalledWith(expect.any(String), visible, expect.any(String));
+
+    await act(async () => {
+      screen
+        .getByText("version 12", { exact: true })
+        .element()
+        .dispatchEvent(new MouseEvent("contextmenu", { bubbles: true, cancelable: true }));
+    });
+    await page.getByRole("menuitem", { name: "Read aloud" }).click();
+    expect(start).toHaveBeenCalledTimes(2);
+    expect(start.mock.calls[0]).toEqual(start.mock.calls[1]);
+  });
+
+  it("keeps Copy available for selected assistant text", async () => {
+    const text = "Select this fragment";
+    await using screen = await renderTimeline([message(text, { role: "assistant" })]);
+    const content = screen.getByText(text, { exact: true }).element();
+    const selection = window.getSelection()!;
+    const range = document.createRange();
+    range.selectNodeContents(content);
+    selection.removeAllRanges();
+    selection.addRange(range);
+    using _cleanup = { [Symbol.dispose]: () => selection.removeAllRanges() };
+    using write = vi.spyOn(navigator.clipboard, "write").mockResolvedValue(undefined);
+    await act(async () => {
+      content.dispatchEvent(new MouseEvent("contextmenu", { bubbles: true, cancelable: true }));
+    });
+    await expect.element(page.getByRole("menuitem", { name: "Read aloud" })).toBeInTheDocument();
+    await page.getByRole("menuitem", { name: "Copy", exact: true }).click();
+    await vi.waitFor(() => expect(write).toHaveBeenCalledOnce());
+    const item = write.mock.calls[0]![0][0]!;
+    expect(await (await item.getType("text/plain")).text()).toBe(text);
+  });
+
+  it("keeps a nested link's context menu", async () => {
+    await using screen = await renderTimeline([
+      message("Read [the guide](https://example.com/guide).", { role: "assistant" }),
+    ]);
+    const link = screen.getByRole("link", { name: "the guide" }).element();
+    await act(async () => {
+      link.dispatchEvent(new MouseEvent("contextmenu", { bubbles: true, cancelable: true }));
+    });
+    await expect.element(page.getByRole("menuitem", { name: "Copy Link" })).toBeInTheDocument();
+    await expect
+      .element(page.getByRole("menuitem", { name: "Read aloud" }))
+      .not.toBeInTheDocument();
+    await userEvent.keyboard("{Escape}");
   });
 });
 

@@ -264,6 +264,10 @@ contextBridge.exposeInMainWorld("desktopBridge", {
   readMedia: (url: string) => ipcRenderer.invoke(IpcChannels.READ_MEDIA_CHANNEL, url),
   checkSystemPermission: (pane: string) =>
     ipcRenderer.invoke(IpcChannels.CHECK_SYSTEM_PERMISSION_CHANNEL, pane),
+  verifyReadAloudAudio: (input) =>
+    ipcRenderer.invoke(IpcChannels.VERIFY_READ_ALOUD_AUDIO_CHANNEL, input),
+  cancelReadAloudAudioVerification: (requestId) =>
+    ipcRenderer.invoke(IpcChannels.CANCEL_READ_ALOUD_AUDIO_VERIFICATION_CHANNEL, requestId),
   appleSpeech: {
     supportedLocales: () =>
       ipcRenderer.invoke(IpcChannels.APPLE_SPEECH_AVAILABLE_CHANNEL, undefined),

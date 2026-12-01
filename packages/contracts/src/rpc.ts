@@ -195,6 +195,9 @@ import {
   ProviderUploadFeedbackError,
   ProviderUploadFeedbackInput,
   ProviderUploadFeedbackResult,
+  ProviderVoicePlaybackError,
+  ProviderVoicePlaybackEvent,
+  ProviderVoicePlaybackInput,
   ProviderVoiceSessionError,
   ProviderVoiceSessionEvent,
   ProviderVoiceSessionInput,
@@ -530,6 +533,7 @@ export const WS_METHODS = {
   providerUploadFeedback: "provider.uploadFeedback",
   providerMcpSignInStart: "provider.mcpSignIn.start",
   providerMcpSignInComplete: "provider.mcpSignIn.complete",
+  providerVoicePlaybackStart: "provider.voice.playback.start",
   providerVoiceSession: "provider.voice.session",
   providerAuthStart: "provider.auth.start",
   providerConsumeResetCredit: "provider.consumeResetCredit",
@@ -1844,6 +1848,13 @@ const WsProviderMcpSignInCompleteRpc = Rpc.make(WS_METHODS.providerMcpSignInComp
   error: Schema.Union([ProviderMcpSignInError, EnvironmentAuthorizationError]),
 });
 
+const WsProviderVoicePlaybackStartRpc = Rpc.make(WS_METHODS.providerVoicePlaybackStart, {
+  payload: ProviderVoicePlaybackInput,
+  success: ProviderVoicePlaybackEvent,
+  error: Schema.Union([ProviderVoicePlaybackError, EnvironmentAuthorizationError]),
+  stream: true,
+});
+
 const WsProviderVoiceSessionRpc = Rpc.make(WS_METHODS.providerVoiceSession, {
   payload: ProviderVoiceSessionInput,
   success: ProviderVoiceSessionEvent,
@@ -2693,6 +2704,7 @@ export const WsRpcGroup = RpcGroup.make(
   WsProviderUploadFeedbackRpc,
   WsProviderMcpSignInStartRpc,
   WsProviderMcpSignInCompleteRpc,
+  WsProviderVoicePlaybackStartRpc,
   WsProviderVoiceSessionRpc,
   WsSubscribeVcsStatusRpc,
   WsSubscribeVcsBranchRpc,
