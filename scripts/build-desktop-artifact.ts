@@ -2916,6 +2916,15 @@ export const createBuildConfig = Effect.fn("createBuildConfig")(function* (
       : { asarUnpack: ["**/node_modules/@transcribe-cpp/**/*.{dylib,so,so.*}"] }),
     extraResources: [
       ...DESKTOP_EXTRA_RESOURCES,
+      // AppKit reads the localized name; Electron uses the raw bundle name to find its helpers.
+      ...(localVoiceBuild
+        ? [
+            {
+              from: "apps/desktop/resources/bananakiu/InfoPlist.strings",
+              to: "en.lproj/InfoPlist.strings",
+            },
+          ]
+        : []),
       ...(platform === "linux" ? LINUX_CAPTURE_EXTRA_RESOURCES : []),
       ...(platform === "linux" ? LINUX_BROWSER_SECRET_EXTRA_RESOURCES : []),
       ...(platform === "mac" ? MAC_APPLE_SPEECH_EXTRA_RESOURCES : []),
@@ -2950,7 +2959,8 @@ export const createBuildConfig = Effect.fn("createBuildConfig")(function* (
       category: "public.app-category.developer-tools",
       ...(localVoiceBuild ? { executableName: productName } : {}),
       extendInfo: {
-        ...(localVoiceBuild ? { CFBundleDisplayName: productName } : {}),
+        // Finder localizes the installed bundle name only when the raw display name matches its filename.
+        ...(localVoiceBuild ? { CFBundleDisplayName: LOCAL_VOICE_LEGACY_NAME } : {}),
         // macOS 26 offers Messages/Mail codes in every text field unless opted out.
         NSAutoFillRequiresTextContentTypeForOneTimeCodeOnMac: true,
         NSLocalNetworkUsageDescription: `${permissionAppName} connects to devices on your local network for remote environments and commands run by terminals and coding agents.`,

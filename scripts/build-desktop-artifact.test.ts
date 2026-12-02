@@ -554,8 +554,14 @@ it.layer(NodeServices.layer)("build-desktop-artifact", (it) => {
       assert.isNull(localVoice.publish);
       assert.equal(localVoice.productName, "T3 Live Voice");
       assert.deepPropertyVal(localVoice.mac, "executableName", "Bananakiu Code");
-      assert.nestedPropertyVal(localVoice.mac, "extendInfo.CFBundleDisplayName", "Bananakiu Code");
+      assert.nestedPropertyVal(localVoice.mac, "extendInfo.CFBundleDisplayName", "T3 Live Voice");
       assert.notNestedProperty(localVoice.mac, "extendInfo.CFBundleName");
+      const localizedName = {
+        from: "apps/desktop/resources/bananakiu/InfoPlist.strings",
+        to: "en.lproj/InfoPlist.strings",
+      };
+      assert.deepInclude(localVoice.extraResources, localizedName);
+      assert.notDeepInclude(release.extraResources, localizedName);
       assert.equal(localVoice.appId, "com.t3tools.t3code.live-voice.local");
       assert.deepPropertyVal(localVoice.mac, "protocols", [
         { name: "Bananakiu Code", schemes: ["t3livevoice"] },
