@@ -970,6 +970,7 @@ export function useComposerSend(input: ComposerSendInput) {
         provider: providerInstanceEntries.find(
           (entry) => entry.instanceId === activeThread.providerInstanceId,
         )?.snapshot,
+        canOperateThread: readEnvironmentScope(environmentId, AuthOrchestrationOperateScope),
         hasMessages: activeThread.latestUserMessageAt !== null,
         hasSession: activeThread.activeProviderThreadId !== null,
       });

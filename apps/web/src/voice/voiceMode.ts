@@ -2,6 +2,8 @@ import { EnvironmentId, ThreadId } from "@t3tools/contracts";
 import { scopeThreadRef } from "@t3tools/client-runtime/environment";
 import {
   VoiceModeController,
+  voiceAccountUnavailableReason,
+  type VoiceLevels,
   describeVoiceEnd,
   makeVoiceSessionOpener,
   makeVoiceSessionValidator,
@@ -21,6 +23,10 @@ import { stackedThreadToast, toastManager } from "../components/ui/toast";
 import { connectionAtomRuntime } from "../connection/runtime";
 import { m } from "../i18n/messages";
 import { appAtomRegistry } from "../rpc/atomRegistry";
+import { readEnvironmentProviders } from "../state/environments";
+import { localEnvironmentIdAtom } from "../state/primaryEnvironment";
+import { readAloudPlayback } from "./readAloudPlayback";
+import { startThreadVoiceCall, type ThreadCallState } from "./threadVoiceCall";
 import type { VoiceAvailability } from "./voiceAvailability";
 
 function getMicrophone(): Promise<MediaStream> {
@@ -82,7 +88,54 @@ const platform: VoiceModePlatform = {
 };
 
 /** The app's single voice conversation. The microphone is exclusive, so there is one per client. */
-export const voiceMode = new VoiceModeController(platform);
+const nativeVoice = new VoiceModeController(platform);
+let bridge: ReturnType<typeof startThreadVoiceCall> | undefined;
+let state: ThreadCallState = nativeVoice.getState();
+const listeners = new Set<(value: ThreadCallState) => void>();
+const meters = new Set<(levels: VoiceLevels) => void>();
+const publish = (next: ThreadCallState) => {
+  state = next;
+  for (const notify of listeners) notify(next);
+};
+const publishLevels = (levels: VoiceLevels) => {
+  for (const notify of meters) notify(levels);
+};
+nativeVoice.subscribe(publish);
+nativeVoice.subscribeLevels(publishLevels);
+export const voiceMode = {
+  getState: () => state,
+  subscribe(listener: (value: ThreadCallState) => void) {
+    listeners.add(listener);
+    return () => {
+      listeners.delete(listener);
+    };
+  },
+  subscribeLevels(listener: (levels: VoiceLevels) => void) {
+    meters.add(listener);
+    return () => {
+      meters.delete(listener);
+    };
+  },
+  isActiveFor: (target: VoiceSessionTarget) =>
+    state.phase !== "idle" && isVoiceTargetFor(state, target),
+  stop() {
+    if (bridge) bridge.stop();
+    else nativeVoice.stop();
+    bridge = undefined;
+  },
+  toggleMuted() {
+    if (bridge) bridge.toggleMuted();
+    else nativeVoice.toggleMuted();
+  },
+};
+function stopThreadBridgeFor(target: VoiceSessionTarget) {
+  if (bridge && voiceMode.isActiveFor(target)) voiceMode.stop();
+}
+export { stopThreadBridgeFor };
+if (typeof window !== "undefined") window.addEventListener("pagehide", () => voiceMode.stop());
+readAloudPlayback.subscribe(() => {
+  if (bridge && readAloudPlayback.getSnapshot()?.phase === "rendering") voiceMode.stop();
+});
 
 export function isVoiceTargetFor(
   state: VoiceModeState,
@@ -96,7 +149,7 @@ export function isVoiceTargetFor(
   );
 }
 
-export function useVoiceModeState(): VoiceModeState {
+export function useVoiceModeState(): ThreadCallState {
   return useSyncExternalStore(voiceMode.subscribe, voiceMode.getState, voiceMode.getState);
 }
 
@@ -123,7 +176,26 @@ export function toggleThreadVoice(target: VoiceSessionTarget, availability: Voic
     toastManager.add({ type: "info", title: availability.reason });
     return;
   }
-  void voiceMode.start(target);
+  voiceMode.stop();
+  readAloudPlayback.leave();
+  if (availability.route === "thread") {
+    const local = appAtomRegistry.get(localEnvironmentIdAtom);
+    const provider =
+      local &&
+      readEnvironmentProviders(local)?.find(
+        (entry) => entry.supportsVoice && entry.auth?.type === "chatgpt",
+      );
+    if (!provider || voiceAccountUnavailableReason(provider, m)) {
+      toastManager.add({
+        type: "error",
+        title: m(msg("Sign in to Codex with ChatGPT on the playback host, then try again.")),
+      });
+      return;
+    }
+    bridge = startThreadVoiceCall(target, publish, publishLevels);
+  } else {
+    void nativeVoice.start(target);
+  }
 }
 
 // Errors and provider-side ends surface once as a toast on the conversation's
@@ -157,5 +229,6 @@ voiceMode.subscribe((state) => {
       data: { threadRef },
     });
   }
-  voiceMode.dismiss();
+  if (bridge) bridge = undefined;
+  else nativeVoice.dismiss();
 });

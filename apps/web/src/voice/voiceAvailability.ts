@@ -11,7 +11,7 @@ import { m, type MessageResolver } from "../i18n/messages";
 export type VoiceAvailability =
   | { readonly kind: "unsupported" }
   | { readonly kind: "unavailable"; readonly reason: string }
-  | { readonly kind: "ready" };
+  | { readonly kind: "ready"; readonly route?: "thread" };
 
 const VOICE_UNSUPPORTED: VoiceAvailability = { kind: "unsupported" };
 
@@ -22,30 +22,37 @@ export function resolveVoiceAvailability(
       | Partial<Pick<ServerProvider, "supportsVoice" | "auth" | "installed" | "setup">>
       | null
       | undefined;
+    readonly threadBridge?: boolean;
     readonly hasMessages: boolean;
     readonly hasSession: boolean;
     readonly canOperateThread?: boolean;
   },
   resolve: MessageResolver = m,
 ): VoiceAvailability {
-  if (input.provider?.supportsVoice !== true) return VOICE_UNSUPPORTED;
+  const desktop =
+    input.threadBridge ??
+    (typeof window !== "undefined" &&
+      typeof window.desktopBridge?.verifyReadAloudAudio === "function");
+  const native = input.provider?.supportsVoice === true;
+  if (!native && !desktop) return VOICE_UNSUPPORTED;
   if (input.canOperateThread === false) {
     return {
       kind: "unavailable",
       reason: resolve(msg("This connection cannot operate threads")),
     };
   }
-  const accountReason = voiceAccountUnavailableReason(input.provider, resolve);
+  const accountReason =
+    native && input.provider ? voiceAccountUnavailableReason(input.provider, resolve) : null;
   if (accountReason) return { kind: "unavailable", reason: accountReason };
   // The server hands voice requests to the thread's bound provider session,
   // which only exists once a turn has been sent.
-  if (!input.hasMessages || !input.hasSession) {
+  if (!input.hasMessages || (!input.hasSession && !desktop)) {
     return {
       kind: "unavailable",
       reason: resolve(msg("Send a message before starting voice")),
     };
   }
-  return { kind: "ready" };
+  return native && input.hasSession ? { kind: "ready" } : { kind: "ready", route: "thread" };
 }
 
 /** The thread fields voice availability reads (orchestrator V2 thread shells). */

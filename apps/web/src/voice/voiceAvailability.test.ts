@@ -1,7 +1,7 @@
 import { ProviderInstanceId, type ServerProvider } from "@t3tools/contracts";
 import { describe, expect, it } from "vite-plus/test";
 
-import { resolveThreadVoiceAvailability } from "./voiceAvailability";
+import { resolveThreadVoiceAvailability, resolveVoiceAvailability } from "./voiceAvailability";
 
 const codex = ProviderInstanceId.make("codex");
 const claude = ProviderInstanceId.make("claudeAgent");
@@ -66,4 +66,12 @@ describe("resolveThreadVoiceAvailability", () => {
       resolveThreadVoiceAvailability(thread({ provider: codex, messages: true }), providers, false),
     ).toEqual({ kind: "unavailable", reason: "This connection cannot operate threads" });
   });
+});
+
+it("offers the desktop voice bridge in saved paired and non-Codex chats", () => {
+  const input = { threadBridge: true, hasMessages: true, hasSession: false, provider: {} };
+  expect(resolveVoiceAvailability(input)).toEqual({ kind: "ready", route: "thread" });
+  expect(resolveVoiceAvailability({ ...input, canOperateThread: false }).kind).toBe("unavailable");
+  expect(resolveVoiceAvailability({ ...input, hasMessages: false }).kind).toBe("unavailable");
+  expect(resolveVoiceAvailability({ ...input, threadBridge: false }).kind).toBe("unsupported");
 });

@@ -102,13 +102,17 @@ export const VoiceModeStrip = memo(function VoiceModeStrip({
 
   const status = !isActive
     ? gt("Connecting…")
-    : speaking
-      ? gt("Speaking", { $context: "voice conversation status, the assistant is speaking" })
-      : state.muted
-        ? gt("Muted", { $context: "voice conversation status, the microphone is muted" })
-        : gt("Listening", {
-            $context: "voice conversation status, the assistant is listening for speech",
-          });
+    : state.stage === "waiting"
+      ? gt("Waiting for reply…")
+      : state.stage === "rendering"
+        ? gt("Preparing audio…")
+        : speaking || state.stage === "speaking"
+          ? gt("Speaking", { $context: "voice conversation status, the assistant is speaking" })
+          : state.muted
+            ? gt("Muted", { $context: "voice conversation status, the microphone is muted" })
+            : gt("Listening", {
+                $context: "voice conversation status, the assistant is listening for speech",
+              });
   const captions = state.captions.slice(-VISIBLE_CAPTIONS);
   // Reduced motion keeps the meters still: full while a channel is live, low while muted.
   const staticMicrophoneLevel = prefersReducedMotion && isActive && !state.muted ? 0.4 : 0;

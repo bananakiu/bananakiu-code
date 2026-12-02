@@ -13064,5 +13064,15 @@
   "f17e7a710db72c7f": "No se pudo aislar la reproducción de las herramientas de programación.",
   "a57587db7d892bf7": "Ya hay una lectura en voz alta en curso. Detenla o espera a que termine.",
   "072005496e0f785c": "Permite ejecutar tareas en el equipo de reproducción para leer en voz alta.",
-  "6f476215261de734": "Preparando audio… {completed} de {total} partes verificadas"
+  "6f476215261de734": "Preparando audio… {completed} de {total} partes verificadas",
+  "f912bbc9008f1b4c": "La respuesta está en el chat, pero falló la reproducción de voz ({reason}).",
+  "35a7ecade905a289": "La transcripción de voz local no está disponible.",
+  "490f22de47fe7ee8": "Falló la transcripción de voz.",
+  "32387da89a7922a3": "La entrada de voz superó los 90 segundos. Reinicia la conversación y haz una pausa entre mensajes.",
+  "6118ca7c1793862e": "La transcripción de voz no pudo seguir el ritmo. Reinicia la conversación.",
+  "8b22a7d6a9b8483c": "No se pudo leer el hilo de voz.",
+  "3eed633349ffe055": "El hilo de voz no está disponible.",
+  "dad94eed02fc372c": "La solicitud por voz no se completó.",
+  "907908d6b9486f65": "No se pudo enviar la solicitud por voz.",
+  "ce26067c49988b1f": "Esperando respuesta…"
 }

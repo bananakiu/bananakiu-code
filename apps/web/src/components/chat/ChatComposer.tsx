@@ -162,7 +162,12 @@ import { isCommandPaletteOpen } from "../../commandPaletteBus";
 import { isEditableFocused } from "../../lib/editableFocus";
 import { getTerminalFocusOwner } from "../../lib/terminalFocus";
 import { resolveVoiceAvailability } from "../../voice/voiceAvailability";
-import { toggleThreadVoice, useVoicePhaseFor, voiceMode } from "../../voice/voiceMode";
+import {
+  stopThreadBridgeFor,
+  toggleThreadVoice,
+  useVoicePhaseFor,
+  voiceMode,
+} from "../../voice/voiceMode";
 import { ComposerVoiceButton, VoiceModeStrip } from "./VoiceModeStrip";
 import {
   type TerminalContextDraft,
@@ -1192,6 +1197,12 @@ export const ChatComposer = memo(function ChatComposer(props: ChatComposerProps)
 
   const backgroundThread = use(BackgroundThreadContext);
   const hiddenThread = use(HiddenThreadContext);
+  // oxlint-disable-next-line t3code/no-unreasoned-state-sync -- Release the listening microphone when leaving its chat.
+  useEffect(() => {
+    const target = { environmentId, threadId: routeThreadRef.threadId };
+    if (hiddenThread) stopThreadBridgeFor(target);
+    return () => stopThreadBridgeFor(target);
+  }, [environmentId, routeThreadRef.threadId, hiddenThread]);
   // oxlint-disable-next-line t3code/no-unreasoned-state-sync -- subscribes to keydown, window blur and the desktop paste-as-text event to arm plain-text paste
   useEffect(() => {
     // A background composer listens on its own form, so it never hears the main composer's keys.

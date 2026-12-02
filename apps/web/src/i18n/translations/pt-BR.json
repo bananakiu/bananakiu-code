@@ -13069,5 +13069,15 @@
   "f17e7a710db72c7f": "A leitura em voz alta não conseguiu isolar a reprodução das ferramentas de programação.",
   "a57587db7d892bf7": "Já há uma leitura em voz alta em andamento. Pare ou aguarde o término.",
   "072005496e0f785c": "Permita a operação de tarefas no host de reprodução para usar a leitura em voz alta.",
-  "6f476215261de734": "Preparando áudio… {completed} de {total} partes verificadas"
+  "6f476215261de734": "Preparando áudio… {completed} de {total} partes verificadas",
+  "f912bbc9008f1b4c": "A resposta está no chat, mas a reprodução por voz falhou ({reason}).",
+  "35a7ecade905a289": "A transcrição de voz local está indisponível.",
+  "490f22de47fe7ee8": "Falha na transcrição de voz.",
+  "32387da89a7922a3": "A entrada de voz passou de 90 segundos. Reinicie a conversa e faça uma pausa entre as mensagens.",
+  "6118ca7c1793862e": "A transcrição de voz não conseguiu acompanhar. Reinicie a conversa.",
+  "8b22a7d6a9b8483c": "Não foi possível ler a conversa por voz.",
+  "3eed633349ffe055": "A conversa por voz está indisponível.",
+  "dad94eed02fc372c": "A solicitação por voz não foi concluída.",
+  "907908d6b9486f65": "Não foi possível enviar a solicitação por voz.",
+  "ce26067c49988b1f": "Aguardando resposta…"
 }

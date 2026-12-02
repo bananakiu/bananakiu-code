@@ -13076,5 +13076,15 @@
   "f17e7a710db72c7f": "Uppläsningen kunde inte isolera uppspelningen från kodverktygen.",
   "a57587db7d892bf7": "En annan uppläsning pågår. Stoppa den eller vänta tills den är klar.",
   "072005496e0f785c": "Tillåt hantering av uppgifter på uppspelningsvärden för att använda uppläsning.",
-  "6f476215261de734": "Förbereder ljud… {completed} av {total} delar verifierade"
+  "6f476215261de734": "Förbereder ljud… {completed} av {total} delar verifierade",
+  "f912bbc9008f1b4c": "Svaret finns i chatten, men röstuppspelningen misslyckades ({reason}).",
+  "35a7ecade905a289": "Lokal rösttranskribering är inte tillgänglig.",
+  "490f22de47fe7ee8": "Rösttranskriberingen misslyckades.",
+  "32387da89a7922a3": "Röstinmatningen överskred 90 sekunder. Starta samtalet igen och pausa mellan meddelandena.",
+  "6118ca7c1793862e": "Rösttranskriberingen hann inte med. Starta samtalet igen.",
+  "8b22a7d6a9b8483c": "Det gick inte att läsa tråden för röstsamtalet.",
+  "3eed633349ffe055": "Tråden för röstsamtalet är inte tillgänglig.",
+  "dad94eed02fc372c": "Röstbegäran slutfördes inte.",
+  "907908d6b9486f65": "Det gick inte att skicka röstbegäran.",
+  "ce26067c49988b1f": "Väntar på svar…"
 }

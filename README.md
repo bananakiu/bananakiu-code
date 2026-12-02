@@ -2,13 +2,15 @@
 
 Bananakiu Code is an unofficial personal source fork of T3 Code. T3 Tools, Inc. does not maintain, sponsor, or endorse this fork.
 
-The fork is based on upstream stable [v0.1.13](https://github.com/pingdotgg/t3code/releases/tag/v0.1.13), commit [`bc0f04da94f64b5e487c598761a43b4cf06b2ac9`](https://github.com/pingdotgg/t3code/commit/bc0f04da94f64b5e487c598761a43b4cf06b2ac9). Its focus is a side-by-side macOS edition with two-way voice in an existing Codex thread and Read Aloud for saved assistant replies. It uses the native ChatGPT login of an existing Codex CLI installation and Codex’s experimental realtime transport. Account eligibility and usage limits apply. [Codex voice](https://learn.chatgpt.com/docs/features/voice)
+The fork is based on upstream stable [v0.1.13](https://github.com/pingdotgg/t3code/releases/tag/v0.1.13), commit [`bc0f04da94f64b5e487c598761a43b4cf06b2ac9`](https://github.com/pingdotgg/t3code/commit/bc0f04da94f64b5e487c598761a43b4cf06b2ac9). Its focus is a side-by-side macOS edition with hands-free conversations in saved, writable T3 threads and Read Aloud for saved assistant replies. It uses the native ChatGPT login of an existing Codex CLI installation and Codex’s experimental realtime transport. Account eligibility and usage limits apply. [Codex voice](https://learn.chatgpt.com/docs/features/voice)
 
 ## Voice calls and Read Aloud
 
-Open a saved Codex thread, then click the waveform or press **F8** to start or stop the call. On the first call, allow microphone access. A signed-in native Codex provider and a saved Codex conversation are required.
+Open a saved conversation in Bananakiu Code, click the waveform or press **F8**, and allow microphone access. If the chat is brand new, send its first message first. Speak normally, pause to send, and speak again to interrupt playback. **Stop** or **F8** releases the microphone. Tasks already sent to the thread continue there.
 
-The macOS edition keeps the previous local sibling’s data directory, desktop profile, and pairing-link scheme for compatibility. It can run alongside the signed upstream app with its own local server. To view the same live threads from both apps, pair both clients to one server. Voice requires a voice-enabled host, so pairing to a stock upstream server shares its threads without enabling voice there. [Upstream remote access guide](./docs/user/remote-access.md)
+On a host with native Codex voice the app uses the existing Codex realtime session. For other writable chats, including Claude, Neon and chats opened from a paired stock Beta, the Mac transcribes speech locally with Whisper. Each utterance goes to the original thread using its existing provider and model. Bananakiu speaks that turn’s actual reply with ChatGPT and checks the recording locally. Complex text can take longer to verify or be unavailable as speech. The voice connection uses the local ChatGPT-signed-in Codex CLI and the same local tools listed below for Read Aloud. The conversation provider uses its existing account and permissions.
+
+The macOS edition keeps the previous local sibling’s data directory, desktop profile, and pairing-link scheme for compatibility. It can run alongside the signed upstream app with its own local server. To view the same live threads from both apps, pair both clients to one server. For hands-free conversation on a paired server, grant permission to operate threads. Read-only connections can still use Read Aloud. [Upstream remote access guide](./docs/user/remote-access.md)
 
 To hear a completed assistant reply, click its speaker button or right-click the reply and choose **Read aloud**. This works for replies already loaded in Bananakiu Code, including replies from other providers and from a paired signed T3 Code Beta host. Playback uses Bananakiu Code’s local host and its signed-in Codex CLI account, so the source host only needs to supply the message. Read Aloud generates a recording in a separate playback session and leaves the microphone off. It does not send a new message to the source thread.
 
@@ -50,7 +52,7 @@ To reuse a different local model, set `T3_READ_ALOUD_WHISPER_MODEL` to its absol
 This is a source fork. For the packaging target used by this edition, build locally with the repository’s macOS artifact script and a `-pr.livevoice.<number>` version, for example:
 
 ```sh
-vp run dist:desktop:artifact --platform mac --target dmg --arch arm64 --build-version 0.1.13-pr.livevoice.4
+vp run dist:desktop:artifact --platform mac --target dmg --arch arm64 --build-version 0.1.13-pr.livevoice.5
 ```
 
 For upstream upgrades and local rollback, follow the [edition update guide](./docs/operations/edition-updates.md).

@@ -13078,5 +13078,15 @@
   "f17e7a710db72c7f": "Read Aloud could not isolate playback from coding tools.",
   "a57587db7d892bf7": "Another Read Aloud playback is in progress. Stop it or wait for it to finish.",
   "072005496e0f785c": "Allow Operate tasks on the playback host to use Read Aloud.",
-  "6f476215261de734": "Preparing audio… {completed} of {total} parts verified"
+  "6f476215261de734": "Preparing audio… {completed} of {total} parts verified",
+  "f912bbc9008f1b4c": "The reply is in your chat, but voice playback failed ({reason}).",
+  "35a7ecade905a289": "Local voice transcription is unavailable.",
+  "490f22de47fe7ee8": "Voice transcription failed.",
+  "32387da89a7922a3": "Voice input exceeded 90 seconds. Start the conversation again and pause between messages.",
+  "6118ca7c1793862e": "Voice transcription could not keep up. Start the conversation again.",
+  "8b22a7d6a9b8483c": "Couldn't read the voice thread.",
+  "3eed633349ffe055": "The voice thread is unavailable.",
+  "dad94eed02fc372c": "The spoken turn did not complete.",
+  "907908d6b9486f65": "Couldn't send the spoken turn.",
+  "ce26067c49988b1f": "Waiting for reply…"
 }
